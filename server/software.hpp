@@ -27,15 +27,24 @@ public:
   std::string set(item&i,const std::string&f);         // f: the upload, "" keeps the file. "" or why not
   bool drop(const std::string&id,std::string&name);
   std::string add(job&j);
-  bool cancel(const std::string&id,job&j);   // those that wait
+  bool cancel(const std::string&id,job&j,int64_t now);   // those that wait
   // here: the computers with a helper that can do it, their system and the nonce of their connection. what to send now
   std::vector<order> tick(int64_t now,const std::map<std::string,std::pair<std::string,std::string>>&here,std::vector<end>&ended);
-  std::string piece(const std::string&pc,const std::string&job,uint64_t at) const;
+  std::string piece(const std::string&pc,const std::string&job,uint64_t at,int64_t now);
+  // the log of an order on one computer: what the server did, and what the installer printed there
+  void said(const std::string&pc,const std::string&job,const std::string&run,uint64_t at,const std::string&text,int64_t now);
+  bool log(const std::string&job,const std::string&pc,nlohmann::json&o) const;     // {st,why,note,at,log:[{t,k} or {t,s}]}
   bool ended(const std::string&pc,const std::string&job,const std::string&why,const std::string&note,int64_t now,end&e);
   static std::string os_of(const std::string&file);    // "windows", "linux", "macos" or ""
 private:
   void save();                               // with mu_
   void tidy();
+  // software-logs/<order>/<computer, in hex>: a line of json each
+  static constexpr size_t LOGS=40,LOG_MAX=192*1024;    // orders that keep theirs, as many as the page shows; bytes
+  std::filesystem::path log_path(const std::string&job,const std::string&pc) const;
+  void note(const std::string&job,const std::string&pc,nlohmann::json e,int64_t now) const;
+  void tidy_logs();
+  std::map<std::string,std::pair<std::string,uint64_t>> heard_;        // order/computer: the run, and how much of it is here
   std::filesystem::path path(const std::string&sha) const {return dir_/"software"/sha;}
   mutable std::mutex mu_;
   std::filesystem::path dir_;

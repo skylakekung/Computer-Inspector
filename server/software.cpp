@@ -30,6 +30,7 @@ void software::open(const fs::path&dir) {
   std::lock_guard<std::mutex> l(mu_);
   dir_=dir; std::error_code e; fs::create_directories(dir_/"software",e);
   fs::remove(dir_/"software"/"upload",e);
+  fs::create_directories(dir_/"software-logs",e); fs::permissions(dir_/"software-logs",fs::perms::owner_all,e);
   std::ifstream f(dir_/"software.json",std::ios::binary);
   const json j=f?json::parse(f,nullptr,false):json();
   if (!j.is_object()) return;
@@ -52,6 +53,62 @@ void software::save() {
     if (!f.flush()) return;
   }
   std::error_code e; fs::permissions(tmp,fs::perms::owner_read|fs::perms::owner_write,e); fs::rename(tmp,to,e);
+}
+fs::path software::log_path(const std::string&job,const std::string&pc) const {
+  std::string h; for (unsigned char c:pc) {h+="0123456789abcdef"[c>>4]; h+="0123456789abcdef"[c&15];}
+  return dir_/"software-logs"/job/h;         // no id can lead out of the folder
+}
+void software::note(const std::string&job,const std::string&pc,json x,int64_t now) const {
+  const fs::path p=log_path(job,pc); std::error_code e; fs::create_directories(p.parent_path(),e);
+  x["t"]=now;
+  {std::ofstream f(p,std::ios::binary|std::ios::app); f<<x.dump(-1,' ',false,json::error_handler_t::replace)<<'\n';}
+  if (fs::file_size(p,e)<=LOG_MAX||e) return;
+  std::ifstream in(p,std::ios::binary); std::string s((std::istreambuf_iterator<char>(in)),{}); in.close();
+  const size_t a=s.find('\n',s.size()-LOG_MAX/2);
+  std::ofstream f(p,std::ios::binary|std::ios::trunc); f<<json{{"t",now},{"k","cut"}}.dump()<<'\n'<<(a==std::string::npos?"":s.substr(a+1));
+}
+void software::said(const std::string&pc,const std::string&id,const std::string&run,uint64_t at,const std::string&text,int64_t now) {
+  if (run.empty()||run.size()>16||text.empty()||text.size()>80*1024) return;
+  std::lock_guard<std::mutex> l(mu_);
+  for (auto&j:jobs_) if (j.id==id) {
+    const auto p=j.pcs.find(pc); if (p==j.pcs.end()||p->second.st!=1) return;
+    auto&h=heard_[id+"/"+pc];
+    if (h.first.empty()) {                   // the server is new: the file knows
+      std::ifstream f(log_path(id,pc),std::ios::binary); std::string s;
+      while (std::getline(f,s)) {const json x=json::parse(s,nullptr,false); if (x.is_object()&&x.contains("r")&&x["r"].is_string()&&x.contains("n")&&x["n"].is_number_unsigned()) h={x["r"],x["n"]};}
+    }
+    if (h.first!=run) h={run,0};
+    if (at+text.size()<=h.second) return;    // sent again after a new connection
+    const std::string s=at<h.second?text.substr((size_t)(h.second-at)):text;
+    h.second=at+text.size(); note(id,pc,{{"s",s},{"r",run},{"n",h.second}},now);
+    return;
+  }
+}
+bool software::log(const std::string&id,const std::string&pc,json&o) const {
+  std::lock_guard<std::mutex> l(mu_);
+  for (auto&j:jobs_) if (j.id==id) {
+    const auto p=j.pcs.find(pc); if (p==j.pcs.end()) return false;
+    o={{"ok",true},{"st",p->second.st},{"why",p->second.why},{"note",p->second.note},{"at",j.at},{"made",j.made},{"by",j.by},{"log",json::array()}};
+    std::ifstream f(log_path(id,pc),std::ios::binary); std::string s;
+    while (std::getline(f,s)) {json x=json::parse(s,nullptr,false); if (!x.is_object()) continue; x.erase("r"); x.erase("n"); o["log"].push_back(std::move(x));}
+    return true;
+  }
+  return false;
+}
+void software::tidy_logs() {
+  std::error_code e;
+  for (auto&d:fs::directory_iterator(dir_/"software-logs",e)) {
+    const std::string n=d.path().filename().string(); size_t i=0;
+    for (;i<jobs_.size()&&jobs_[i].id!=n;i++) {}
+    const bool busy=i<jobs_.size()&&std::any_of(jobs_[i].pcs.begin(),jobs_[i].pcs.end(),[](auto&p){return p.second.st<2;});
+    if (i<jobs_.size()&&(busy||i+LOGS>=jobs_.size())) continue;
+    std::error_code x; fs::remove_all(d.path(),x);
+  }
+  for (auto h=heard_.begin();h!=heard_.end();) {
+    const std::string id=h->first.substr(0,h->first.find('/')),pc=h->first.substr(id.size()+1);
+    const bool on=std::any_of(jobs_.begin(),jobs_.end(),[&](const job&j){const auto p=j.pcs.find(pc); return j.id==id&&p!=j.pcs.end()&&p->second.st==1;});
+    h=on?std::next(h):heard_.erase(h);
+  }
 }
 // files that no program and no open order needs any more
 void software::tidy() {
@@ -126,12 +183,12 @@ std::string software::add(job&j) {
   auto open=[](const job&x){return std::any_of(x.pcs.begin(),x.pcs.end(),[](auto&p){return p.second.st<2;});};
   if (std::count_if(jobs_.begin(),jobs_.end(),open)>=100) return "too many";
   for (size_t i=0;jobs_.size()>=150&&i<jobs_.size();) {if (open(jobs_[i])) i++; else jobs_.erase(jobs_.begin()+(long)i);}
-  j.id=rand_hex(8); jobs_.push_back(j); save(); return "";
+  j.id=rand_hex(8); jobs_.push_back(j); tidy_logs(); save(); return "";
 }
-bool software::cancel(const std::string&id,job&o) {
+bool software::cancel(const std::string&id,job&o,int64_t now) {
   std::lock_guard<std::mutex> l(mu_);
   for (auto&j:jobs_) if (j.id==id) {
-    bool any=false; for (auto&[k,p]:j.pcs) if (!p.st) {p.st=4; any=true;}
+    bool any=false; for (auto&[k,p]:j.pcs) if (!p.st) {p.st=4; any=true; note(id,k,{{"k","cancel"}},now);}
     if (any) {tidy(); save();}
     o=j; return any;
   }
@@ -142,10 +199,10 @@ std::vector<software::order> software::tick(int64_t now,const std::map<std::stri
   std::vector<order> out; bool ch=false; int busy=0; std::map<std::string,bool> on;
   auto msg=[&](const job&j,const std::string&id,pc&p,const std::string&c){
     const item&i=j.it; const std::string&os=here.at(id).first;
-    p.conn=c;
+    note(j.id,id,{{"k",p.conn.empty()&&p.at==now?"sent":"again"}},now); p.conn=c;
     out.push_back({id,{{"type","sw"},{"job",j.id},{"op",j.op},{"kind",i.kind},{"what",i.kind=="name"?i.name:os=="windows"?i.win:i.lin},{"file",i.file},{"size",i.size},{"sha",i.sha},{"args",i.args}}});
   };
-  auto fail=[&](job&j,const std::string&id,pc&p,const std::string&why){p.st=3; p.why=why; p.at=now; ch=true; ended.push_back({j,id,why,""});};
+  auto fail=[&](job&j,const std::string&id,pc&p,const std::string&why){p.st=3; p.why=why; p.at=now; ch=true; note(j.id,id,{{"k","bad"},{"w",why}},now); ended.push_back({j,id,why,""});};
   for (auto&j:jobs_) for (auto&[id,p]:j.pcs) if (p.st==1) {
     if (now-p.at>LONGEST) {fail(j,id,p,"no answer"); continue;}
     busy++; on[id]=true;
@@ -163,7 +220,7 @@ std::vector<software::order> software::tick(int64_t now,const std::map<std::stri
   if (ch) {tidy(); save();}
   return out;
 }
-std::string software::piece(const std::string&pc,const std::string&id,uint64_t at) const {
+std::string software::piece(const std::string&pc,const std::string&id,uint64_t at,int64_t now) {
   std::lock_guard<std::mutex> l(mu_);
   for (auto&j:jobs_) if (j.id==id) {
     const auto p=j.pcs.find(pc);
@@ -172,6 +229,8 @@ std::string software::piece(const std::string&pc,const std::string&id,uint64_t a
     std::string d((size_t)std::min<uint64_t>(fp::PIECE,j.it.size-at),'\0');
     std::ifstream f(path(j.it.sha),std::ios::binary);
     if (!f.seekg((std::streamoff)at)||!f.read(&d[0],(std::streamsize)d.size())) return "";
+    if (!at) note(id,pc,{{"k","file"},{"w",j.it.file},{"z",j.it.size}},now);
+    if (at+d.size()>=j.it.size) note(id,pc,{{"k","whole"}},now);
     return s+d;
   }
   return "";
@@ -181,6 +240,7 @@ bool software::ended(const std::string&id,const std::string&job_,const std::stri
   for (auto&j:jobs_) if (j.id==job_) {
     auto p=j.pcs.find(id); if (p==j.pcs.end()||p->second.st!=1) return false;
     p->second={why.empty()?2:3,why,note,now,""}; e={j,id,why,note};
+    this->note(job_,id,why.empty()?json{{"k","ok"},{"w",note}}:json{{"k","bad"},{"w",why}},now);
     tidy(); save(); return true;
   }
   return false;

@@ -29,9 +29,10 @@ bool full() {
   CloseHandle(t); return ok&&e.TokenIsElevated;
 }
 std::wstring sys32() {wchar_t b[MAX_PATH+1]=L""; GetSystemDirectoryW(b,MAX_PATH); return b;}
+std::string hex(DWORD c) {char b[16]; snprintf(b,sizeof b,"0x%08lX",(unsigned long)c); return b;}
 struct ran {std::string why,say; DWORD code=0;};
-ran run(std::wstring line,const std::atomic<bool>&stop) {
-  ran r;
+ran run(std::wstring line,const std::atomic<bool>&stop,const sw_say&say) {
+  ran r; say("> "+utf8(line)+"\n");
   wchar_t dir[MAX_PATH+1]=L"",path[MAX_PATH+1]=L"";
   SECURITY_ATTRIBUTES sa{sizeof sa,nullptr,TRUE};
   HANDLE f=INVALID_HANDLE_VALUE;
@@ -47,9 +48,20 @@ ran run(std::wstring line,const std::atomic<bool>&stop) {
   if (job) AssignProcessToJobObject(job,p.hProcess);
   ResumeThread(p.hThread);
   DWORD w=WAIT_TIMEOUT;
-  for (int i=0;i<30*60*5&&w==WAIT_TIMEOUT&&!stop;i++) w=WaitForSingleObject(p.hProcess,200);
+  // what it prints, read through a handle of its own: the program writes where the other one stands
+  const HANDLE in=CreateFileW(path,GENERIC_READ,FILE_SHARE_READ|FILE_SHARE_WRITE|FILE_SHARE_DELETE,nullptr,OPEN_EXISTING,0,nullptr);
+  sw_lines ls;
+  auto more=[&]{
+    if (in==INVALID_HANDLE_VALUE) return;
+    std::string o; char b[16384]; DWORD n=0;
+    while (ReadFile(in,b,sizeof b,&n,nullptr)&&n) {o+=ls.add(b,n); if (o.size()>256*1024) {say(o); o.clear();}}
+    say(o);
+  };
+  for (int i=0;i<30*60*5&&w==WAIT_TIMEOUT&&!stop;i++) {w=WaitForSingleObject(p.hProcess,200); if (i%3==0) more();}
   if (w==WAIT_TIMEOUT&&!stop) {if (job) TerminateJobObject(job,1); else TerminateProcess(p.hProcess,1); r.why="it took longer than 30 minutes";}
   GetExitCodeProcess(p.hProcess,&r.code);
+  if (!stop) {more(); say(ls.rest()); say("(exit code "+(r.code>0xFFFF?hex(r.code):std::to_string(r.code))+")\n");}
+  if (in!=INVALID_HANDLE_VALUE) CloseHandle(in);
   CloseHandle(p.hThread); CloseHandle(p.hProcess); if (job) CloseHandle(job);
   HANDLE h=CreateFileW(path,GENERIC_READ,FILE_SHARE_READ|FILE_SHARE_WRITE|FILE_SHARE_DELETE,nullptr,OPEN_EXISTING,0,nullptr);
   if (h!=INVALID_HANDLE_VALUE) {
@@ -60,7 +72,6 @@ ran run(std::wstring line,const std::atomic<bool>&stop) {
   CloseHandle(f);
   return r;
 }
-std::string hex(DWORD c) {char b[16]; snprintf(b,sizeof b,"0x%08lX",(unsigned long)c); return b;}
 // the exit code of windows installer, which many others use too
 std::string msi(const ran&r,std::string&note) {
   if (!r.why.empty()) return r.why;
@@ -127,17 +138,17 @@ bool nsis(const std::wstring&exe) {
   f.read(&s[0],(std::streamsize)s.size()); s.resize((size_t)f.gcount());
   return s.find("NullsoftInst")!=std::string::npos||s.find("Nullsoft.NSIS")!=std::string::npos;
 }
-std::string remove(const std::string&name,const std::atomic<bool>&stop,std::string&note) {
+std::string remove(const std::string&name,const std::atomic<bool>&stop,std::string&note,const sw_say&say) {
   entry e; if (!look(name,e)) return "not installed";
   std::string why;
-  if (e.msi) why=msi(run(L"\""+sys32()+L"\\msiexec.exe\" /x "+e.key+L" /qn /norestart",stop),note);
+  if (e.msi) why=msi(run(L"\""+sys32()+L"\\msiexec.exe\" /x "+e.key+L" /qn /norestart",stop,say),note);
   else {
     std::wstring c; const std::wstring x=exe_of(e.plain);
     if (!e.quiet.empty()) c=wide(e.quiet);
     else if (e.key.size()>4&&e.key.compare(e.key.size()-4,4,L"_is1")==0) c=L"\""+x+L"\" /VERYSILENT /SUPPRESSMSGBOXES /NORESTART";
     else if (!x.empty()&&nsis(x)) c=L"\""+x+L"\" /S";
     else return "it can only be removed at the computer itself";
-    why=msi(run(c,stop),note);
+    why=msi(run(c,stop,say),note);
   }
   if (!why.empty()) return why;
   // many go on in a copy of themselves
@@ -145,23 +156,23 @@ std::string remove(const std::string&name,const std::atomic<bool>&stop,std::stri
   return note=="restart"?"":"it is still there";
 }
 }
-std::string sw_do(const sw_order&o,const fs::path&file,const std::atomic<bool>&stop,std::string&note) {
+std::string sw_do(const sw_order&o,const fs::path&file,const std::atomic<bool>&stop,std::string&note,const sw_say&say) {
   if (!full()) return "the helper has no full rights";
   const bool del=o.op=="remove";
-  if (o.kind=="name") return del?remove(o.what,stop,note):"unknown action";
+  if (o.kind=="name") return del?remove(o.what,stop,note,say):"unknown action";
   if (o.kind=="file") {
     if (del) return "not possible";
     std::wstring x=file.extension().wstring(); for (wchar_t&c:x) if (c>=L'A'&&c<=L'Z') c=(wchar_t)(c+32);
     const std::wstring a=o.args.empty()?L"":L" "+wide(o.args);
-    if (x==L".msi") return msi(run(L"\""+sys32()+L"\\msiexec.exe\" /i \""+file.wstring()+L"\" /qn /norestart"+a,stop),note);
-    if (x==L".exe") return msi(run(L"\""+file.wstring()+L"\""+a,stop),note);
+    if (x==L".msi") return msi(run(L"\""+sys32()+L"\\msiexec.exe\" /i \""+file.wstring()+L"\" /qn /norestart"+a,stop,say),note);
+    if (x==L".exe") return msi(run(L"\""+file.wstring()+L"\""+a,stop,say),note);
     return "this file is not for this system";
   }
   if (!sw_name_ok(o.what)) return "not a package name";
   const std::wstring w=winget(); if (w.empty()) return "winget is not on this computer";
   const std::wstring c=L"\""+w+L"\" "+(del?L"uninstall":L"install")+L" --id "+wide(o.what)+L" --exact --silent --disable-interactivity --accept-source-agreements --source winget"
     +(del?L"":L" --scope machine --accept-package-agreements");
-  const ran r=run(c,stop);
+  const ran r=run(c,stop,say);
   if (!r.why.empty()) return r.why;
   switch (r.code) {
     case 0: case 0x8A15002B: case 0x8A150061: return "";      // is there already, and nothing newer

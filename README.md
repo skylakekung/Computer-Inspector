@@ -1423,6 +1423,12 @@ Administrators put the programs in a list once, with their password:
 the computers where something has to be done. It happens at once or at a date and time. The inventory's search can remove any other
 program it finds. For each order the page shows which computers are waiting, done, or why it did not work.
 
+**Show log** opens what an installation or removal did on each computer, also while it runs: when the order was sent, the command, what
+the installer printed, its exit code and the result. It can be downloaded. For a computer that still waits, the page says why (it is
+offline, has no helper, or it is not its turn). The logs of the last 40 orders are kept in `software-logs/` next to the server, up to
+192 KB for each computer; of a longer one the end. Many Windows installers print nothing, then only the command and the exit code are
+there. A helper from before this sends no output: update it.
+
 - One order at a time on a computer, at most 8 computers at the same time. One that is off does it when it is back, within 7 days
 - After a lost connection or a restart of the server or the helper, the computer is asked again. A program that was in the middle of
   its installation is then installed once more
@@ -1434,7 +1440,7 @@ program it finds. For each order the page shows which computers are waiting, don
 
 Requests: `GET /software`, `POST /software/item` (`id` or "", `name`, `kind`: "pkg" or "file", `win`, `lin`, `args`, `match`, `f`, `mine`),
 `/software/new` and `/software/data` (the file, like `/updates/new`), `/software/delete` (`id`), `/software/run` (`op`: "install" or "remove",
-`item`, or `name` to remove; `ids`, `group` or `all`; `date`, `time`), `/software/cancel` (`id`). Test: `tests/software_test.py`.
+`item`, or `name` to remove; `ids`, `group` or `all`; `date`, `time`), `/software/cancel` (`id`), `/software/log` (`id`, `pc`). Test: `tests/software_test.py`.
 
 ### Maintenance mode
 

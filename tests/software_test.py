@@ -58,6 +58,7 @@ class PC:                                    # an agent (numbers) and its helper
             except OSError: return
             time.sleep(1)
     def done(self, o, why="", note=""): self.h.ws.send(json.dumps({"type": "sw_done", "job": o["job"], "ok": not why, "why": why, "note": note}))
+    def say(self, o, run, at, text): self.h.ws.send(json.dumps({"type": "sw_log", "job": o["job"], "run": run, "at": at, "text": text}))
     def read(self, h):
         while self.on and self.h is h:
             try: m = h.ws.recv(1)
@@ -83,6 +84,9 @@ def err(path, body, c=None): r = call(c or adm, path, body); return r[0] if r[0]
 def sw(): return call(adm, "/software")[1]
 def job(i): return next(j for j in sw()["jobs"] if j["id"] == i)
 def st(i): return {k: p["st"] for k, p in job(i)["pcs"].items()}
+def log(i, pc): r = call(adm, "/software/log", {"id": i, "pc": pc}); return r[1]["log"] if r[0] == 200 and r[1]["ok"] else r[0]
+def text(i, pc): return "".join(x.get("s", "") for x in log(i, pc))
+def kinds(i, pc): return [x.get("k", "s") for x in log(i, pc)]
 def run(**b): r = call(adm, "/software/run", b); return r[1].get("id") or r[1].get("error")
 P, real = {}, None
 W = {"mine": "test-password"}
@@ -115,17 +119,28 @@ try:
     check("a file arrives whole", until(lambda: st(a)["PC-1"] == st(a)["PC-2"] == 2, 15) and P["PC-1"].got == P["PC-2"].got == blob and P["PC-1"].orders[-1]["args"] == "/quiet", st(a))
     check("not on another system, and one waits for its helper", st(a)["PC-3"] == 3 and job(a)["pcs"]["PC-3"]["why"] == "other system" and st(a)["PC-4"] == 0, job(a))
     check("cancelled", err("/software/cancel", {"id": a}) == 200 and st(a)["PC-4"] == 4 and err("/software/cancel", {"id": a}) == "unknown")
+    check("the log of a file", kinds(a, "PC-1") == ["sent", "file", "whole", "ok"] and log(a, "PC-1")[1]["w"] == "own setup.exe" and log(a, "PC-1")[1]["z"] == len(blob) and kinds(a, "PC-3") == ["bad"] and kinds(a, "PC-4") == ["cancel"], log(a, "PC-1"))
+    check("no log of others", log("nobody", "PC-1") == 404 == log(a, "PC-9") == log("../x", "../y"))
+    call(adm, "/users/add", {"name": "kru", "role": "teacher", "password": "test-password-2", "mine": "test-password"}); call("", "/login", {"password": "test-password-2", "name": "kru"}); kru = call.head.get("Set-Cookie", "").split(";")[0]
+    check("no log for teachers", call(kru, "/snapshot")[0] == 200 and call(kru, "/software/log", {"id": a, "pc": "PC-1"})[0] == 403)
     for x in P.values(): x.auto = False; x.orders.clear()
     a, b = run(op="install", item=seven, ids=["PC-1"]), run(op="remove", name="Old Program", ids=["PC-1"])
     check("one after the other", until(lambda: st(a)["PC-1"] == 1) and not time.sleep(2) and st(b)["PC-1"] == 0 and len(P["PC-1"].orders) == 1)
+    o = P["PC-1"].orders[0]; P["PC-1"].say(o, "r1", 0, "> winget install\nFound 7-Zip\n"); check("what is printed, while it runs", until(lambda: text(a, "PC-1") == "> winget install\nFound 7-Zip\n") and st(a)["PC-1"] == 1, log(a, "PC-1"))
+    P["PC-2"].say(o, "r9", 0, "not mine\n"); P["PC-1"].say({"job": b}, "r9", 0, "too early\n"); time.sleep(.5); check("only from the one that does it", "not mine" not in str(log(a, "PC-1")) and log(a, "PC-2") == 404 and log(b, "PC-1") == [])
     P["PC-1"].down(); time.sleep(.5); P["PC-1"].up()
     check("asked again after a lost connection", until(lambda: len(P["PC-1"].orders) == 2) and P["PC-1"].orders[1]["job"] == a, P["PC-1"].orders)
+    P["PC-1"].say(o, "r1", 0, "> winget install\nFound 7-Zip\nDownloading\n"); check("what was sent twice is there once", until(lambda: text(a, "PC-1") == "> winget install\nFound 7-Zip\nDownloading\n") and "again" in kinds(a, "PC-1"), log(a, "PC-1"))
     srv.terminate(); srv.wait(); srv = serve(); adm = login()
     for x in list(P.values()): x.stop()
     P = {"PC-1": PC("PC-1"), "PC-2": PC("PC-2"), "PC-3": PC("PC-3", "linux")}; P["PC-1"].auto = False
     check("and after a restart of the server", until(lambda: P["PC-1"].orders) and P["PC-1"].orders[0]["job"] == a, P["PC-1"].orders)
+    P["PC-1"].say(o, "r1", 0, "> winget install\nFound 7-Zip\nDownloading\nInstalling\n"); check("also after that", until(lambda: text(a, "PC-1").endswith("Installing\n")) and text(a, "PC-1").count("Found") == 1, text(a, "PC-1"))
+    big = "".join(f"line {i:06d} {'x' * 80}\n" for i in range(3000)); at = 0
+    for k in range(0, len(big), 16000): P["PC-1"].say(o, "r2", k, big[k:k + 16000])
+    check("a long one keeps its end", until(lambda: "line 002999" in text(a, "PC-1")) and kinds(a, "PC-1")[0] == "cut" and len(text(a, "PC-1")) < 200000, kinds(a, "PC-1")[:3])
     P["PC-1"].done({"job": a}, "it ended with code 5")
-    check("why it did not work", until(lambda: st(a)["PC-1"] == 3) and job(a)["pcs"]["PC-1"]["why"] == "it ended with code 5")
+    check("why it did not work", until(lambda: st(a)["PC-1"] == 3) and log(a, "PC-1")[-1]["w"] == "it ended with code 5" and job(a)["pcs"]["PC-1"]["why"] == "it ended with code 5")
     check("then the next one, by its name", until(lambda: len(P["PC-1"].orders) == 2) and [P["PC-1"].orders[1][k] for k in ("op", "kind", "what")] == ["remove", "name", "Old Program"], P["PC-1"].orders)
     P["PC-1"].done({"job": b}, "", "restart"); check("with a note", until(lambda: job(b)["pcs"]["PC-1"]["note"] == "restart"))
     P["PC-2"].done({"job": b}); check("nobody answers for another one", st(b) == {"PC-1": 2})
@@ -143,7 +158,7 @@ try:
     ra = PC("REAL", "linux", helper=False); P["REAL"] = ra
     check("the real helper can", until(lambda: any(m["id"] == "REAL" and m["sw"] for m in snap()["machines"]), 15), snap()["machines"])
     if root:
-        a = run(op="install", item=vlc, ids=["REAL"]); check("installs a package", until(lambda: st(a) == {"REAL": 2}) and open(tmp + "/calls").read() == "-S --noconfirm --needed vlc\n", job(a))
+        a = run(op="install", item=vlc, ids=["REAL"]); check("installs a package", until(lambda: st(a) == {"REAL": 2}) and open(tmp + "/calls").read() == "-S --noconfirm --needed vlc\n", job(a)); check("with its log", text(a, "REAL") == "> /usr/bin/pacman -S --noconfirm --needed vlc\n(exit code 0)\n", log(a, "REAL"))
         f = call(adm, "/software/item", {**W, "name": "Own", "kind": "file", "f": upload("own.pkg.tar.zst", blob)})[1]["id"]
         a = run(op="install", item=f, ids=["REAL"]); check("installs a file", until(lambda: st(a) == {"REAL": 2}, 15) and open(tmp + "/came", "rb").read() == blob and not os.path.exists(hd + "/software"), job(a))
         call(adm, "/software/item", {**W, "id": seven, "name": "Slow", "kind": "pkg", "lin": "slow"})

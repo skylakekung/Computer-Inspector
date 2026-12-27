@@ -118,7 +118,8 @@ static void work() {
   Receiver receiver([&ws](const std::string&f,uint64_t at){ws.send(dump({{"type","file_get"},{"f",f},{"at",at}}));},
     [&ws](const std::string&f,const std::string&why,const std::string&name){ws.send(dump({{"type","file_done"},{"f",f},{"ok",why.empty()},{"why",why},{"name",name}}));});
   Installer inst([&ws](const std::string&job,uint64_t at){ws.send(dump({{"type","sw_get"},{"job",job},{"at",at}}));},
-    [&ws](const std::string&job,const std::string&why,const std::string&note){ws.send(dump({{"type","sw_done"},{"job",job},{"ok",why.empty()},{"why",why},{"note",note}}));});
+    [&ws](const std::string&job,const std::string&why,const std::string&note){ws.send(dump({{"type","sw_done"},{"job",job},{"ok",why.empty()},{"why",why},{"note",note}}));},
+    [&ws](const std::string&job,const std::string&run,uint64_t at,const std::string&text){ws.send(dump({{"type","sw_log"},{"job",job},{"run",run},{"at",at},{"text",text}}));});
   DockerMaker maker([&ws](const json&m){ws.send(dump(m));});
   std::string nonce; std::atomic<bool> authed{false},docked{false};
   const auto on_msg=[&](const ix::WebSocketMessagePtr&msg){
