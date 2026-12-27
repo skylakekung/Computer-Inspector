@@ -52,6 +52,7 @@ const std::vector<op>&ops() {
     {"polls",READ,"/polls","Polls and their results",{},nullptr,"polls"},
     with({"containers",READ,"/docker","Docker containers, images, volumes and networks of one computer",{ID}},true),
     with({"container-stats",READ,"/docker/stats","Processor, memory and network use of the containers of one computer",{ID}},true),
+    {"software-log",READ,"/software/log","What an installation or removal did and printed on one computer",{what("id","ID of the order, from \"jobs\" in \"software\""),what("pc","ID of the computer")}},
     with({"container-log",READ,"/docker/log","The last lines that a container wrote",{ID,what("container","ID of the container"),num("lines","how many lines, 500 if left out")}},true),
     with({"docker-jobs",READ,"/docker/jobs","Containers, images and Compose projects that are being made, with the state on each computer: wait, run, ok, fail, or ask (\"risks\" has to be allowed first)",{},json::object(),"jobs"},true),
     with({"system-services",READ,"/services","System services of one computer",{ID},nullptr,"list"},true),

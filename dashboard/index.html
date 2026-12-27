@@ -829,7 +829,8 @@
     #dplist .st.on { color: var(--ok); font-weight: 600; } #dplist .st.bad { color: var(--crit); font-weight: 600; } #dplist .panel, #dpjobs .panel, #dphead .panel { margin-bottom: 16px; } #p-dock .acts { display: flex; gap: 8px; } #dphead .acts, #dplist .sech .acts, #dpjobs .sech .acts { margin: 0; flex-wrap: wrap; }
     .dpj { padding: 10px 0; border-top: 1px solid var(--line); } .dpj ul { margin: 4px 0 0; padding: 0; list-style: none; } .dpj li { padding: 2px 0; overflow-wrap: anywhere; } .dpj .bad { color: var(--crit); } .dpj .good { color: var(--ok); } .dpj .btn { margin-top: 6px; }
     #dmdlg { width: min(720px, calc(100vw - 32px)); } #dmdlg textarea { font: 13px/1.5 ui-monospace, Menlo, Consolas, monospace; } #dmdlg details { margin-top: 14px; } #dmdlg summary { cursor: pointer; font-weight: 600; min-height: 32px; } #dmdlg #dmyaml { min-height: 240px; } #askv ul { margin: 0 0 8px; padding-left: 20px; } #askv li { overflow-wrap: anywhere; }
-    #dklog { margin: 0; padding: 12px; border: 1px solid var(--line); border-radius: 8px; max-height: 56vh; overflow: auto; white-space: pre-wrap; overflow-wrap: anywhere; font: 13px/1.5 ui-monospace, Menlo, Consolas, monospace; }
+    #sldlg { width: min(860px, calc(100vw - 24px)); max-width: none; } #slstat { margin: 12px 0; } .swpcs { list-style: none; margin: 6px 0 0; padding: 0; } .swpcs li { display: flex; flex-wrap: wrap; align-items: center; gap: 0 12px; } .swpcs li > span { overflow-wrap: anywhere; }
+    #dklog, #sllog { margin: 0; padding: 12px; border: 1px solid var(--line); border-radius: 8px; max-height: 56vh; overflow: auto; white-space: pre-wrap; overflow-wrap: anywhere; font: 13px/1.5 ui-monospace, Menlo, Consolas, monospace; }
     #svlist { margin: 12px 0 0; border: 1px solid var(--line); border-radius: 8px; height: min(46vh, 440px); overflow: auto; }
     #svlist label { display: grid; grid-template-columns: 30px minmax(0, 1fr) auto; align-items: center; gap: 0 8px; min-height: 44px; margin: 0; padding: 6px 12px; border-bottom: 1px solid var(--line); font-weight: 400; cursor: pointer; }
     #svlist label.on { box-shadow: inset 3px 0 0 var(--accent); }
@@ -1629,6 +1630,12 @@
         <pre id="dklog" tabindex="0"></pre>
       </div>
       <p class="small" id="dkstat" role="status"></p>
+    </dialog>
+    <dialog class="ask" id="sldlg" aria-labelledby="slq">
+      <div class="rbar"><h2 id="slq"></h2><button type="button" class="btn" id="slsave"></button><button type="button" class="btn" id="slclose"></button></div>
+      <div class="mbar"><div><label for="slpc" id="slpcl"></label><select id="slpc"></select></div></div>
+      <p id="slstat" role="status"></p>
+      <pre id="sllog" tabindex="0" role="group" aria-labelledby="slq"></pre>
     </dialog>
     <dialog class="ask" id="dmdlg" aria-labelledby="dmq">
       <form id="dmform" novalidate autocomplete="off">
@@ -3835,7 +3842,7 @@
       if (what === "wake") wake(key, kind === "pc" ? { id } : kind === "all" ? { all: true } : { group: id }, key, kind === "pc" ? labelOf(id) : groupName(kind === "all" ? "*" : id));
       else openPower(key, kind, id, what);
     },
-    shnew: () => openShare(), shstop: () => shStop(), shagain: () => shAgain(), chflip: () => chatFlip(), fonew: () => openFocus(""), foflip: flipFocus, foedit: openFocus, ponew: () => openPoll(), hinew: () => openWork(), hiall: () => openWorks(""), hishow: id => openWorks(id), lenew: () => openLesson(), tpgo: id => openLesson(id), tpnew: () => openTpl(""), tpedit: openTpl, swnew: () => openSw(""), swedit: openSw, swin: (id, key) => openRun(key, "install", id), swout: (id, key) => openRun(key, "remove", id), swrm: (n, key) => openRun(key, "remove", "", n), swstop: swStop, maint: (id, key) => openMaint(key, [id]), gmaint: (id, key) => openMaint(key, membersOf(id).map(m => m.id)), gdev: (id, key) => openDev(key, id), dev: (id, key) => openDev(key, "", id), gshot: (id, key) => openShots(key, id), shot: (id, key) => openShots(key, "", id), gmark: (id, key) => openMarks(key, id), mark: (x, key) => { const [k, pc] = cut(x); openMarks(key, "", pc); runMark(k); }, lereps: () => openReports(), lepause: pauseLesson, leend: endLesson, poshow: () => openPolls(), poend: () => endPoll(pollNow().last.id),
+    shnew: () => openShare(), shstop: () => shStop(), shagain: () => shAgain(), chflip: () => chatFlip(), fonew: () => openFocus(""), foflip: flipFocus, foedit: openFocus, ponew: () => openPoll(), hinew: () => openWork(), hiall: () => openWorks(""), hishow: id => openWorks(id), lenew: () => openLesson(), tpgo: id => openLesson(id), tpnew: () => openTpl(""), tpedit: openTpl, swnew: () => openSw(""), swedit: openSw, swin: (id, key) => openRun(key, "install", id), swout: (id, key) => openRun(key, "remove", id), swrm: (n, key) => openRun(key, "remove", "", n), swstop: swStop, swlog: openSl, maint: (id, key) => openMaint(key, [id]), gmaint: (id, key) => openMaint(key, membersOf(id).map(m => m.id)), gdev: (id, key) => openDev(key, id), dev: (id, key) => openDev(key, "", id), gshot: (id, key) => openShots(key, id), shot: (id, key) => openShots(key, "", id), gmark: (id, key) => openMarks(key, id), mark: (x, key) => { const [k, pc] = cut(x); openMarks(key, "", pc); runMark(k); }, lereps: () => openReports(), lepause: pauseLesson, leend: endLesson, poshow: () => openPolls(), poend: () => endPoll(pollNow().last.id),
     bnew: () => openBlock(""), bflip: flipBlock, bedit: openBlock, wflip: flipWeb, asflip: flipStart, wedit: openWeb, caon: () => openCa("caon"), canew: () => openCa("canew"), caoff: () => openCa("caoff"),
     wset: () => { $("wserr").textContent = ""; $("wslist")._html = null; $("wsdlg").showModal(); wsShow(); $("wsclose").focus(); },
     snew: () => openSched("snew", "all:"), sdrop: id => dropSched(id), sedit: (id, key) => openSched(key, "", id),
@@ -5386,6 +5393,8 @@
     swList: "โปรแกรมที่ติดตั้งได้", swListH: "กำหนดครั้งเดียว แล้วติดตั้งได้หลายเครื่อง ต้องมี helper บนเครื่องของนักเรียน", swNew: "เพิ่มโปรแกรม", swEdit: n => `แก้ไข ${n}`, swNone: "ยังไม่มีโปรแกรมในรายการ", swIn: "ติดตั้ง", swOut: "ถอนการติดตั้ง", swJobs: "คำสั่งติดตั้ง", swNoJobs: "ยังไม่มีคำสั่ง", swKinds: { pkg: "จากคลังโปรแกรม (winget และตัวจัดการแพ็กเกจ)", file: "จากไฟล์ติดตั้ง" }, swSrc: "แหล่งที่มา", swWin: "รหัส winget (Windows)", swLin: "ชื่อแพ็กเกจ (Linux)", swPkgH: "ค้นหารหัสได้ด้วยคำสั่ง winget search กรอกอย่างน้อยหนึ่งช่อง ระบบจะยอมรับข้อตกลงการใช้งานของโปรแกรมแทนผู้ใช้",
     swFile: "ไฟล์ติดตั้ง", swChoose: "เลือกไฟล์", swFileH: "Windows: .msi, .exe · Linux: .deb, .rpm, .pkg.tar.zst · macOS: .pkg", swArgs: "ตัวเลือกของตัวติดตั้ง (สำหรับ .exe มักเป็น /S หรือ /quiet)", swMatch: "ชื่อในทะเบียนเครื่อง", swMatchH: "ใช้ตรวจสอบว่าเครื่องใดมีโปรแกรมนี้แล้ว หากไม่ระบุจะใช้ชื่อโปรแกรม", swDel: "ลบออกจากรายการ", swDelQ: n => `ยืนยันการลบ ${n} ออกจากรายการ`, swDelT: "โปรแกรมที่ติดตั้งไว้แล้วจะไม่ถูกถอน",
     swQ: (op, n) => `${op === "remove" ? "ถอนการติดตั้ง" : "ติดตั้ง"} ${n}`, swOnly: op => op === "remove" ? "เฉพาะเครื่องที่มีโปรแกรมนี้" : "เฉพาะเครื่องที่ยังไม่มีโปรแกรมนี้", swWhen: "เวลา", swNow: "ทันที", swLater: "กำหนดวันและเวลา", swHave: n => `มีแล้ว ${n} เครื่อง`, swMiss: n => `ยังไม่มี ${n} เครื่อง`, swUnk: n => `ไม่มีข้อมูล ${n} เครื่อง`, swNobody: "ไม่มีเครื่องที่ต้องดำเนินการ", swStay: "เครื่องที่ออฟไลน์จะดำเนินการเมื่อกลับมาเชื่อมต่อภายใน 7 วัน",
+    slShow: "แสดงบันทึก", slOf: (n, pc) => `แสดงบันทึกของ ${n} บน ${pc}`, slTitle: n => `บันทึก: ${n}`, slPc: "เครื่อง", slNone: "ไม่มีบันทึกของคำสั่งนี้", slFail: "ไม่สามารถโหลดบันทึกได้ กำลังลองอีกครั้ง", slGone: "คำสั่งนี้ไม่อยู่ในรายการแล้ว", slOff: "เครื่องออฟไลน์อยู่", slNoHelp: "ยังไม่ได้ติดตั้ง helper บนเครื่องนี้ หรือ helper ไม่ได้เชื่อมต่อ", slTurn: "รอลำดับ",
+    slEv: { sent: "ส่งคำสั่งไปยังเครื่องแล้ว", again: "เชื่อมต่อใหม่ และส่งคำสั่งอีกครั้ง", file: x => `กำลังส่งไฟล์ติดตั้ง ${x.w} (${fSize(x.z)})`, whole: "ส่งไฟล์ติดตั้งครบแล้ว", ok: x => x.w === "restart" ? "สำเร็จ ต้องรีสตาร์ตเครื่อง" : "สำเร็จ", bad: x => `ไม่สำเร็จ: ${t().swWhy[x.w] || x.w}`, cancel: "ยกเลิกแล้ว", cut: "บันทึกยาวเกินไป ส่วนแรกถูกตัดออก" },
     swSt: ["รอ", "กำลังดำเนินการ", "สำเร็จ", "ไม่สำเร็จ", "ยกเลิกแล้ว"], swAt: x => `กำหนดเวลา ${x}`, swBy: x => `โดย ${x}`, swStop: "ยกเลิกเครื่องที่รอ", swRestart: "ต้องรีสตาร์ตเครื่อง", swSent: "ส่งคำสั่งแล้ว", swBad: { "": "ดำเนินการไม่สำเร็จ", past: "วันและเวลาที่ระบุผ่านไปแล้ว", "bad time": "กรุณาระบุวันและเวลา", "no name": "กรุณาระบุชื่อ", "too long": "ข้อความยาวเกินไป", "no package": "กรุณาระบุรหัสหรือชื่อแพ็กเกจอย่างน้อยหนึ่งช่อง", "bad package": "รหัสหรือชื่อแพ็กเกจไม่ถูกต้อง", "no file": "กรุณาเลือกไฟล์ติดตั้ง", "bad file": "ไฟล์ชนิดนี้ไม่ใช่ตัวติดตั้งที่รองรับ", size: "ไฟล์ว่างเปล่าหรือใหญ่กว่า 2 GB", disk: "พื้นที่ของเซิร์ฟเวอร์ไม่เพียงพอ", wrong: "รหัสผ่านไม่ถูกต้อง", "too many": "มีรายการมากเกินไป" },
     swWhy: { "other system": "โปรแกรมนี้ไม่มีสำหรับระบบของเครื่อง", offline: "ออฟไลน์นานเกิน 7 วัน", "no answer": "ไม่มีการตอบสนอง", "not installed": "ไม่ได้ติดตั้งโปรแกรมนี้", "the helper has no full rights": "helper ไม่มีสิทธิเต็ม", "it can only be removed at the computer itself": "ต้องถอนที่เครื่องโดยตรง", "winget does not know this package": "ไม่พบรหัสนี้ใน winget", "this package has no installer for all users": "ไม่มีตัวติดตั้งสำหรับผู้ใช้ทุกคน", "winget is not on this computer": "ไม่มี winget บนเครื่องนี้", "another installation is running": "มีการติดตั้งอื่นทำงานอยู่", "it took longer than 30 minutes": "ใช้เวลานานเกิน 30 นาที", "not enough disk space": "พื้นที่ไม่เพียงพอ", "not possible on macOS": "ไม่รองรับบน macOS" },
     // maintenance, bookmarks, class templates, search
@@ -5454,6 +5463,8 @@
     swList: "Programs that can be installed", swListH: "Set once, then installed on many computers. The computers need the helper", swNew: "Add a program", swEdit: n => `Edit ${n}`, swNone: "There are no programs in the list yet", swIn: "Install", swOut: "Uninstall", swJobs: "Installation orders", swNoJobs: "There are no orders yet", swKinds: { pkg: "From a catalogue (winget and package managers)", file: "From an installer file" }, swSrc: "Source", swWin: "winget ID (Windows)", swLin: "Package name (Linux)", swPkgH: "The command winget search shows the IDs. Fill in at least one. The license terms of the program are accepted for the users",
     swFile: "Installer", swChoose: "Choose a file", swFileH: "Windows: .msi, .exe · Linux: .deb, .rpm, .pkg.tar.zst · macOS: .pkg", swArgs: "Options of the installer (often /S or /quiet for .exe)", swMatch: "Name in the inventory", swMatchH: "Used to see which computers have the program already. Without it, the name of the program is used", swDel: "Remove from the list", swDelQ: n => `Remove ${n} from the list?`, swDelT: "Programs that are installed already stay installed",
     swQ: (op, n) => `${op === "remove" ? "Uninstall" : "Install"} ${n}`, swOnly: op => op === "remove" ? "Only where the program is installed" : "Only where the program is missing", swWhen: "Time", swNow: "At once", swLater: "At a date and time", swHave: n => `Installed on ${n}`, swMiss: n => `missing on ${n}`, swUnk: n => `not known for ${n}`, swNobody: "There is no computer left to do this on", swStay: "A computer that is offline does it when it is back, within 7 days",
+    slShow: "Show log", slOf: (n, pc) => `Show the log of ${n} on ${pc}`, slTitle: n => `Log: ${n}`, slPc: "Computer", slNone: "There is no log of this order", slFail: "The log could not be loaded, trying again", slGone: "This order is no longer in the list", slOff: "the computer is offline", slNoHelp: "the helper is not installed on this computer, or not connected", slTurn: "waiting for its turn",
+    slEv: { sent: "The order was sent to the computer", again: "Connected again, the order was sent once more", file: x => `Sending the installer ${x.w} (${fSize(x.z)})`, whole: "The installer has been sent", ok: x => x.w === "restart" ? "Done, a restart is needed" : "Done", bad: x => `Did not work: ${t().swWhy[x.w] || x.w}`, cancel: "Cancelled", cut: "The log is too long, its beginning was left out" },
     swSt: ["Waiting", "In progress", "Done", "Did not work", "Cancelled"], swAt: x => `Scheduled for ${x}`, swBy: x => `by ${x}`, swStop: "Cancel the waiting ones", swRestart: "a restart is needed", swSent: "The order was sent", swBad: { "": "It did not work", past: "That date and time is already over", "bad time": "Fill in the date and time", "no name": "Please enter a name", "too long": "The text is too long", "no package": "Fill in at least one ID or package name", "bad package": "That is not a valid ID or package name", "no file": "Please choose an installer", "bad file": "This is not a supported installer", size: "The file is empty or larger than 2 GB", disk: "The server's disk is full", wrong: "Incorrect password", "too many": "There are too many" },
     swWhy: { "other system": "there is none for this system", offline: "offline for more than 7 days", "no answer": "no answer", "not installed": "the program is not installed", "the helper has no full rights": "the helper has no full rights" },
     // maintenance, bookmarks, class templates, search
@@ -6631,6 +6642,46 @@
   }
   const swSub = i => (i.kind === "file" ? [i.file, fSize(i.size), i.args] : [i.win && `winget: ${i.win}`, i.lin && `Linux: ${i.lin}`]).filter(Boolean).join(" · ");
   const swSaid = p => [t().swSt[p.st], p.st === 3 ? t().swWhy[p.why] || p.why : "", p.note === "restart" ? t().swRestart : ""].filter(Boolean).join(": ");
+  // why one still waits, as far as this page can tell
+  const swWaits = (id, j) => { const T = t(), m = lastDt.machines.find(x => x.id === id); return j.at > lastDt.ts ? T.swAt(srvTime(j.at)) : !m || m.status === "offline" ? T.slOff : !m.sw ? T.slNoHelp : T.slTurn; };
+  // the log of one order on one computer, followed while it runs
+  let sl = null;               // {job, pc, key, d}
+  const slTime = ms => { const off = Math.round((Date.parse(lastDt.clock + "Z") - lastDt.ts) / 9e5) * 9e5; return new Date(ms + off).toISOString().slice(11, 19); };
+  function slText(d) {
+    const T = t(); let o = "", open = false;
+    for (const x of d.log) {
+      if (x.s !== undefined) { o += x.s; open = !x.s.endsWith("\n"); continue; }
+      const say = T.slEv[x.k]; if (!say) continue;
+      o += `${open ? "\n" : ""}[${slTime(x.t)}] ${typeof say === "function" ? say(x) : say}\n`; open = false;
+    }
+    return o;
+  }
+  function openSl(k) {
+    const at = k.indexOf(":"), j = soft && soft.jobs.find(x => x.id === k.slice(0, at)); if (!j) return;
+    const ids = Object.keys(j.pcs).sort((a, b) => byPc(labelOf(a), labelOf(b))), T = t();
+    sl = { job: j.id, pc: k.slice(at + 1) || ids.find(i => j.pcs[i].st === 1) || ids.find(i => j.pcs[i].st === 3) || ids[0], key: "swlog:" + k, name: T.swQ(j.op, j.item.name) };
+    $("slq").textContent = T.slTitle(sl.name); $("slsave").textContent = T.dkSave; $("slclose").textContent = T.paClose; $("slpcl").textContent = T.slPc;
+    $("slpc").innerHTML = ids.map(i => opt(i, labelOf(i))).join(""); $("slpc").value = sl.pc; $("slpc").disabled = ids.length < 2;
+    $("sldlg").showModal(); $("slclose").focus(); slRun();
+  }
+  async function slRun() {
+    const s = sl, pc = s.pc; $("sllog").textContent = ""; $("sllog").hidden = true; $("slsave").disabled = true; $("slstat").textContent = t().paWait;
+    while (sl === s && s.pc === pc) {
+      const r = await post("/software/log", { id: s.job, pc }); if (sl !== s || s.pc !== pc) return;
+      const T = t(), e = $("sllog");
+      if (!r.ok) { $("slstat").textContent = r.status === 404 ? T.slGone : T.slFail; if (r.status === 404) return; }
+      else {
+        const text = slText(r.j), end = e.hidden || e.scrollTop + e.clientHeight >= e.scrollHeight - 30, said = [swSaid(r.j), r.j.st ? "" : swWaits(pc, r.j)].filter(Boolean).join(" · ");
+        e.hidden = !text; $("slsave").disabled = !text; if (e.textContent !== text) { e.textContent = text; if (end) e.scrollTop = e.scrollHeight; }
+        const now = said + (text || !r.j.st ? "" : " · " + T.slNone); if ($("slstat").textContent !== now) $("slstat").textContent = now;
+        if (r.j.st > 1) return;
+      }
+      await new Promise(z => setTimeout(z, r.ok && r.j.st === 1 ? 1000 : 3000));
+    }
+  }
+  $("slpc").addEventListener("change", () => { sl.pc = $("slpc").value; slRun(); }); $("slclose").addEventListener("click", () => $("sldlg").close());
+  $("slsave").addEventListener("click", () => fileSave(`${sl.name} - ${labelOf(sl.pc)}.log`, new Blob([$("sllog").textContent], { type: "text/plain" })));
+  $("sldlg").addEventListener("close", () => { if ($("sldlg").open) return; const b = sl && keyBtn(sl.key); sl = null; if (b) b.focus(NS); });
   function swShow() {
     if (!staff) { page = "home"; render(); return; }
     if (!lastDt) return;
@@ -6642,8 +6693,8 @@
     const jobs = soft.jobs.slice(0, 40).map(j => {
       const v = Object.entries(j.pcs), n = T.swSt.map((x, i) => [x, v.filter(([, p]) => p.st === i).length]).filter(([, k]) => k), odd = v.filter(([, p]) => p.st === 3 || p.note), first = !v.some(([, p]) => p.st > 0) && j.at > lastDt.ts;
       return `<div class="grow"><div class="who"><b>${esc(T.swQ(j.op, j.item.name))}</b><span class="small">${esc([first ? T.swAt(srvTime(j.at)) : srvTime(j.at), T.swBy(j.by), n.map(([x, k]) => `${x} ${k}`).join(", ")].join(" · "))}</span>
-          <details data-keep="sw${esc(j.id)}"${odd.length && v.length < 6 ? " open" : ""}><summary>${esc(v.length === 1 ? labelOf(v[0][0]) : T.selN(v.length))}</summary><ul class="small">${v.sort((a, b) => labelOf(a[0]).localeCompare(labelOf(b[0]), undefined, { numeric: true })).map(([id, p]) => `<li>${esc(`${labelOf(id)}: ${swSaid(p)}`)}</li>`).join("")}</ul></details></div>
-        <div class="acts">${v.some(([, p]) => !p.st) ? actBtn("swstop:" + j.id, "close", T.swStop, false, j.item.name) : ""}</div></div>`; }).join("");
+          <details data-keep="sw${esc(j.id)}"${odd.length && v.length < 6 ? " open" : ""}><summary>${esc(v.length === 1 ? labelOf(v[0][0]) : T.selN(v.length))}</summary><ul class="small swpcs">${v.sort((a, b) => labelOf(a[0]).localeCompare(labelOf(b[0]), undefined, { numeric: true })).map(([id, p]) => `<li><span>${esc(`${labelOf(id)}: ${[swSaid(p), p.st ? "" : swWaits(id, j)].filter(Boolean).join(" · ")}`)}</span><button type="button" class="linkbtn" data-key="swlog:${esc(j.id)}:${esc(id)}" aria-label="${esc(T.slOf(j.item.name, labelOf(id)))}">${esc(T.slShow)}</button></li>`).join("")}</ul></details></div>
+        <div class="acts">${actBtn("swlog:" + j.id + ":", "file", T.slShow, false, j.item.name)}${v.some(([, p]) => !p.st) ? actBtn("swstop:" + j.id, "close", T.swStop, false, j.item.name) : ""}</div></div>`; }).join("");
     const open = new Set([...box.querySelectorAll("details")].filter(d => d.open).map(d => d.dataset.keep)), shut = new Set([...box.querySelectorAll("details")].filter(d => !d.open).map(d => d.dataset.keep));
     const was = box._html; setHTML(box, rqHTML() + `<section class="panel">${secHead(T.swList, T.swListH, admin ? newBtn("swnew", T.swNew) : "")}${items || noRow(T.swNone)}</section><section class="panel">${secHead(T.swJobs)}${jobs || noRow(T.swNoJobs)}</section>`);
     if (box._html !== was) for (const d of box.querySelectorAll("details")) if (open.has(d.dataset.keep)) d.open = true; else if (shut.has(d.dataset.keep)) d.open = false;

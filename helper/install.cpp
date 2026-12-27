@@ -2,6 +2,7 @@
 #include "common/safe.hpp"
 #include "common/exedir.hpp"
 #include "common/file_proto.hpp"
+#include "common/keys.hpp"
 #include <mbedtls/sha256.h>
 #include <iostream>
 namespace fs=std::filesystem;
@@ -22,8 +23,27 @@ std::string sw_tail(std::string s) {
   if (o.size()>400) {size_t a=o.size()-400; while (a<o.size()&&((unsigned char)o[a]&0xC0)==0x80) a++; o=o.substr(a);}
   return o;
 }
-Installer::Installer(std::function<void(const std::string&,uint64_t)> get,std::function<void(const std::string&,const std::string&,const std::string&)> done)
-  :get_(std::move(get)),done_(std::move(done)),dir_(fs::u8path(exe_dir())/"software") {clean();}
+std::string sw_lines::add(const char*b,size_t n) {
+  std::string o;
+  for (size_t i=0;i<n;i++) {
+    const char c=b[i]; const unsigned char u=(unsigned char)c;
+    if (esc_==1) {esc_=c=='['?2:c==']'?3:0; continue;}
+    if (esc_==2) {if (u>=0x40&&u<=0x7e) esc_=0; continue;}
+    if (esc_==3) {if (c=='\a') esc_=0; else if (u==27) esc_=1; continue;}
+    if (u==27) {esc_=1; continue;}
+    if (c=='\n') {o+=cur_; o+='\n'; cur_.clear(); cr_=false; continue;}
+    if (c=='\r') {cr_=true; continue;}
+    if (cr_) {cur_.clear(); cr_=false;}
+    if (c=='\b') {while (!cur_.empty()&&((unsigned char)cur_.back()&0xC0)==0x80) cur_.pop_back(); if (!cur_.empty()) cur_.pop_back(); continue;}
+    if (u<32&&c!='\t') continue;
+    cur_+=c;
+    if (cur_.size()>=4000&&(u<0x80)) {o+=cur_; o+='\n'; cur_.clear();}
+  }
+  return o;
+}
+std::string sw_lines::rest() {std::string o; if (cur_.find_first_not_of(" \t")!=std::string::npos) o=cur_+"\n"; cur_.clear(); cr_=false; esc_=0; return o;}
+Installer::Installer(std::function<void(const std::string&,uint64_t)> get,std::function<void(const std::string&,const std::string&,const std::string&)> done,std::function<void(const std::string&,const std::string&,uint64_t,const std::string&)> log)
+  :get_(std::move(get)),done_(std::move(done)),log_(std::move(log)),dir_(fs::u8path(exe_dir())/"software") {clean();}
 Installer::~Installer() {
   stop_=true;                                // an installer that runs goes on by itself
   if (th_.joinable()) th_.join();
@@ -31,6 +51,20 @@ Installer::~Installer() {
 }
 // beside the helper: students cannot change anything there
 void Installer::clean() {std::error_code e; fs::remove_all(dir_,e);}
+void Installer::say(const std::string&s) {
+  if (s.empty()) return;
+  constexpr size_t KEEP=64*1024,ONCE=16*1024;
+  std::lock_guard<std::mutex> l(lm_);
+  // one that prints without end: only the last of it
+  std::string t=s; if (t.size()>ONCE) {const size_t a=t.find('\n',t.size()-ONCE); t="...\n"+(a==std::string::npos?t.substr(t.size()-ONCE):t.substr(a+1));}
+  const uint64_t at=from_+text_.size(); text_+=t;
+  if (text_.size()>KEEP) {size_t a=text_.find('\n',text_.size()-KEEP); a=a==std::string::npos?text_.size()-KEEP:a+1; from_+=a; text_.erase(0,a);}
+  log_(ljob_,lrun_,at,t);
+}
+void Installer::again(const std::string&job) {
+  std::lock_guard<std::mutex> l(lm_);
+  if (job==ljob_&&!text_.empty()) log_(ljob_,lrun_,from_,text_);
+}
 void Installer::end(const std::string&why,const std::string&note) {
   on_=runs_=false; out_.close(); sum_.reset(); clean();
   if (was_.size()>50) was_.clear();
@@ -40,13 +74,14 @@ void Installer::end(const std::string&why,const std::string&note) {
 }
 void Installer::order(const sw_order&o) {
   std::lock_guard<std::mutex> l(mu_);
-  if (auto i=was_.find(o.job);i!=was_.end()) return done_(o.job,i->second.first,i->second.second);
+  if (auto i=was_.find(o.job);i!=was_.end()) {again(o.job); return done_(o.job,i->second.first,i->second.second);}
   if (on_) {
-    if (o.job==o_.job&&!runs_) get_(o_.job,at_);         // the piece may have been lost
+    if (o.job==o_.job) {if (runs_) again(o.job); else get_(o_.job,at_);}       // the piece may have been lost
     return;                                              // the server asks again
   }
   if (th_.joinable()) th_.join();
   o_=o; on_=true; at_=0;
+  {std::lock_guard<std::mutex> g(lm_); ljob_=o.job; lrun_=rand_hex(4); text_.clear(); from_=0;}
   if (o.op!="install"&&o.op!="remove") return end("unknown action","");
   if (o.kind!="file") return go();
   const std::string name=fp::safe_name(o.file);
@@ -82,7 +117,7 @@ void Installer::go() {
   runs_=true;
   const sw_order o=o_; const fs::path p=path_;
   th_=std::thread([this,o,p]{
-    std::string note,why="failed"; safe("Installing",[&]{why=sw_do(o,p,stop_,note);});
+    std::string note,why="failed"; safe("Installing",[&]{why=sw_do(o,p,stop_,note,[this](const std::string&s){say(s);});});
     std::lock_guard<std::mutex> l(mu_);
     if (!stop_) end(why,note);               // stopped: the server asks the next helper again
   });

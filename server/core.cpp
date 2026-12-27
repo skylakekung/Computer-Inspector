@@ -3436,8 +3436,12 @@ void core::helper_msg(ix::WebSocket&ws,const std::string&,const std::string&id,c
   }
   if (type=="sw_get") {
     if (!j.contains("at")||!j["at"].is_number_unsigned()) return;
-    const std::string p=sw_.piece(pc,str("job"),j["at"].get<uint64_t>());
+    const std::string p=sw_.piece(pc,str("job"),j["at"].get<uint64_t>(),now_ms());
     if (!p.empty()) ws.sendBinary(p);
+    return;
+  }
+  if (type=="sw_log") {
+    if (j.contains("at")&&j["at"].is_number_unsigned()) sw_.said(pc,str("job"),str("run"),j["at"].get<uint64_t>(),str("text"),now_ms());
     return;
   }
   if (type=="sw_done") {
@@ -3528,7 +3532,7 @@ static int role_for(bool post,const std::string&path) {
     {"/watch",TEACHER},{"/unwatch",TEACHER},{"/thumbs",TEACHER},{"/control",TEACHER},{"/programs",TEACHER},
     {"/file",TEACHER},{"/file/data",TEACHER},{"/file/cancel",TEACHER},{"/wake",TEACHER},
     {"/chat/get",TEACHER},{"/chat/say",TEACHER},{"/chat/file",TEACHER},{"/chat/clear",TEACHER},{"/chat/on",TEACHER},{"/chat/hand",TEACHER},
-    {"/look",STAFF},{"/software/item",ADMIN},{"/software/new",ADMIN},{"/software/data",ADMIN},{"/software/delete",ADMIN},{"/software/run",STAFF},{"/software/cancel",STAFF},{"/maint",STAFF},{"/bookmark",ADMIN},{"/bookmark/delete",ADMIN},{"/bookmark/run",TEACHER},{"/template",TEACHER},{"/template/delete",TEACHER},{"/inventory/get",STAFF},{"/inventory/find",STAFF},{"/lesson/start",TEACHER},{"/lesson/pause",TEACHER},{"/lesson/end",TEACHER},{"/lesson/get",TEACHER},{"/lesson/delete",TEACHER},
+    {"/look",STAFF},{"/software/item",ADMIN},{"/software/new",ADMIN},{"/software/data",ADMIN},{"/software/delete",ADMIN},{"/software/run",STAFF},{"/software/cancel",STAFF},{"/software/log",STAFF},{"/maint",STAFF},{"/bookmark",ADMIN},{"/bookmark/delete",ADMIN},{"/bookmark/run",TEACHER},{"/template",TEACHER},{"/template/delete",TEACHER},{"/inventory/get",STAFF},{"/inventory/find",STAFF},{"/lesson/start",TEACHER},{"/lesson/pause",TEACHER},{"/lesson/end",TEACHER},{"/lesson/get",TEACHER},{"/lesson/delete",TEACHER},
     {"/network/ask",STAFF},{"/ai/ask",STAFF},{"/monitor/now",STAFF},{"/network/name",STAFF},{"/sound",TEACHER},{"/devices",TEACHER},{"/comply/rule",STAFF},{"/comply/delete",STAFF},{"/comply/ask",STAFF},{"/help/get",TEACHER},{"/help/set",TEACHER},{"/incident",STAFF},{"/incident/get",STAFF},{"/incident/set",STAFF},{"/shot",TEACHER},{"/shot/get",TEACHER},{"/shot/pic",TEACHER},{"/shot/end",TEACHER},{"/work",TEACHER},{"/work/get",TEACHER},{"/work/close",TEACHER},{"/work/remind",TEACHER},{"/work/file",TEACHER},{"/work/delete",TEACHER},
     {"/poll",TEACHER},{"/poll/end",TEACHER},{"/poll/delete",TEACHER},
     {"/group",TEACHER},{"/group/delete",TEACHER},{"/schedule",TEACHER},{"/schedule/delete",TEACHER},
@@ -4230,8 +4234,12 @@ ix::HttpResponsePtr core::http(ix::HttpRequestPtr rq,const std::string&ip,const 
     auth_->audit(by,std::string("software to ")+(x.op=="remove"?"remove":"install")+": "+x.it.name+" on "+x.to+(x.at>now?" at "+local_text(x.at,"%Y-%m-%d %H:%M"):""));
     return reply(200,"OK",{{"ok",true},{"id",x.id},{"n",ids.size()}});
   }
+  if (post&&u=="/software/log") {
+    json o; if (!sw_.log(str("id"),str("pc"),o)) return reply(404,"Not Found",{{"error","unknown"}});
+    return reply(200,"OK",o);
+  }
   if (post&&u=="/software/cancel") {
-    software::job x; if (!sw_.cancel(str("id"),x)) return reply(404,"Not Found",{{"error","unknown"}});
+    software::job x; if (!sw_.cancel(str("id"),x,now)) return reply(404,"Not Found",{{"error","unknown"}});
     auth_->audit(by,"software cancelled: "+x.it.name+" on "+x.to);
     return reply(200,"OK",{{"ok",true}});
   }

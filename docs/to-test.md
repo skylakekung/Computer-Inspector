@@ -492,3 +492,11 @@ opened again, a running program, Ctrl+C, download, end.
 ## Removed and banned computers
 
 - [ ] A ban of a real computer by its IP and MAC address, with cable and with Wi-Fi, and lifting it (tested with made-up computers on the server itself)
+
+## Log of installing and removing programs
+
+Done (2026-12-27): macOS, with made-up helpers, and the helper's part with real commands (not as root).
+
+- [ ] Windows: it has not been compiled there yet. winget, `.msi`, `.exe` and removing, with the helper as a service
+- [ ] Linux: `tests/software_test.py` as root in a namespace (made-up pacman), and a real package
+- [ ] macOS: a real `.pkg`

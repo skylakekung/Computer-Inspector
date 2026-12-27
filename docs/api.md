@@ -69,6 +69,7 @@ What a key does is in the audit log and the timeline as "API key <name>".
 | `GET polls` | Polls and their results | none | teacher |
 | `GET containers` | Docker containers, images, volumes and networks of one computer | `id`: string, ID of the computer, as in "computers" | admin |
 | `GET container-stats` | Processor, memory and network use of the containers of one computer | `id`: string, ID of the computer, as in "computers" | admin |
+| `GET software-log` | What an installation or removal did and printed on one computer | `id`: string, ID of the order, from "jobs" in "software"<br>`pc`: string, ID of the computer | admin |
 | `GET container-log` | The last lines that a container wrote | `id`: string, ID of the computer, as in "computers"<br>`container`: string, ID of the container<br>`lines` (optional): integer, how many lines, 500 if left out | admin |
 | `GET docker-jobs` | Containers, images and Compose projects that are being made, with the state on each computer: wait, run, ok, fail, or ask ("risks" has to be allowed first) | none | admin |
 | `GET system-services` | System services of one computer | `id`: string, ID of the computer, as in "computers" | admin |

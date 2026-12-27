@@ -76,7 +76,7 @@ Roles: **T** teacher, **S** IT staff, **A** administrator. Systems: Windows, Lin
 |---|---|---|---|---|
 | Shutdown and restart | at once, or planned once or every week | Power, Computers | T at once, S A planned | Windows, Linux (systemd), macOS |
 | Wake on LAN | wakes computers that are off | Power, Computers | T S A | needs the network card set up; tested on 1 machine only (Arch Linux, by cable) |
-| Software | install and uninstall from a list (winget, package managers, installer files), at a set time, only where missing | Software | S A (A changes the list) | Windows, Linux; macOS `.pkg` only |
+| Software | install and uninstall from a list (winget, package managers, installer files), at a set time, only where missing; a live log for each computer | Software | S A (A changes the list) | Windows, Linux; macOS `.pkg` only |
 | Agent updates | new agents and helpers from the dashboard, with a way back when one fails | Settings | A | all |
 | Starting by itself | agents start when a student signs in; one switch for all computers | Settings | S A | all |
 | File manager | look at, fetch, upload, rename, move and delete files | a computer > Files | S (the student's rights), A (all) | all |
