@@ -126,6 +126,15 @@ agent on the same computer (handy for testing without
 other PCs). `./run.sh --help` lists the other options. Ctrl+C stops everything on
 Mac / Linux; on Windows, close the server window.
 
+To build only the agent on a student's Linux computer (or a Mac):
+
+```
+./build-agent.sh
+```
+
+It finds out what is missing, asks before installing it (Arch, Debian/Ubuntu, Fedora, openSUSE), builds, and lists the
+desktops the agent works with. One agent works on GNOME, KDE, Hyprland, Sway and X11. `--check` only says what is missing.
+
 On Windows, `run.bat` builds with [Ninja](https://ninja-build.org/) (`winget install
 Ninja-build.Ninja`, or `pacman -S mingw-w64-ucrt-x86_64-ninja` in MSYS2; Visual Studio's
 Build Tools already have it). It uses the compiler on PATH (MinGW `g++`, or `cl`); if there is
@@ -644,14 +653,14 @@ mouse and drawing follow. On Windows a turned monitor is read with GDI, which is
 
 The video is encoded by the system's libavcodec (FFmpeg) with x264, or OpenH264 where that is
 missing. Nothing needs root. The agent must be built where these are installed; without them
-it is built without the full-resolution view, and CMake says so:
+it is built without the full-resolution view, and CMake says so. `./build-agent.sh` installs them; by hand:
 
 ```
-sudo pacman -S pkgconf ffmpeg pipewire glib2 wayland libxkbcommon libx11 libxext libxfixes libxrandr libxtst
+sudo pacman -S pkgconf ffmpeg pipewire glib2 wayland libxkbcommon libx11 libxext libxfixes libxrandr libxtst pango
 ```
 
 ```
-sudo apt install pkg-config libavcodec-dev libavutil-dev libpipewire-0.3-dev libglib2.0-dev libwayland-dev libxkbcommon-dev libx11-dev libxext-dev libxfixes-dev libxrandr-dev libxtst-dev
+sudo apt install pkg-config libavcodec-dev libavutil-dev libpipewire-0.3-dev libglib2.0-dev libwayland-dev libxkbcommon-dev libx11-dev libxext-dev libxfixes-dev libxrandr-dev libxtst-dev libpango1.0-dev
 ```
 
 For `--monitor`, `hyprctl monitors` or `xrandr` lists the names (`HDMI-A-1`, `eDP-1`). Without it

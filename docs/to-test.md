@@ -518,3 +518,9 @@ the reason, with `tests/gnome_lock_test.py`.
 - [ ] Two monitors, with different zoom levels, and only one of them chosen
 - [ ] Turned monitors on Sway, X11, Windows and macOS
 - [ ] The agent starting by itself at sign-in: whether it counts as the same program for the remembered answer
+
+## build-agent.sh
+
+Done 2026-12-31: a real build on Arch where everything was installed, and `tests/build_agent_test.py` with made-up package managers.
+
+- [ ] Installing the missing packages and building on a fresh Arch, Debian or Ubuntu, Fedora, and openSUSE
