@@ -530,3 +530,9 @@ Done 2026-12-31: a real build on Arch where everything was installed, and `tests
 Done 2026-12-31 against a stand-in sharing service, `tests/portal_stale_test.py` in a GNOME session.
 
 - [ ] Signing out of KDE and into GNOME at once, and back: the screen can be seen without restarting anything by hand
+
+## update-helper.sh
+
+Done 2026-12-31: `tests/update_helper_test.py`, and on Arch with the real settings and a real build, but without installing.
+
+- [ ] Replacing an installed helper on Linux and on a Mac: it connects again, also with another address, and asks for no join key
