@@ -1,5 +1,5 @@
 """Drawing on a real GNOME (or KDE) wayland session: the lines are over a full-screen wayland window, the mouse goes through
-them, and they follow a turned and a zoomed monitor. Turns this screen (GNOME) and puts it back. The first time somebody must press Share.
+them, and they follow a turned and a zoomed monitor. Turns this screen and puts it back (normal, 100 %). The first time somebody must press Share.
 systemd-run --user --pipe --wait -q -p WorkingDirectory=$PWD python3 tests/gnome_draw_test.py"""
 import ast, json, os, struct, subprocess, sys, threading, time
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
@@ -12,6 +12,8 @@ P = subprocess.Popen([os.path.join(BUILD, "agent"), "--host", "127.0.0.1", "--po
     "--no-web-setup"], stdout=open(L.tmp + "/a.log", "a"), stderr=subprocess.STDOUT, stdin=subprocess.DEVNULL); L.procs.append(P); alog = lambda: open(L.tmp + "/a.log", errors="replace").read()
 run = lambda *a: subprocess.run(a, capture_output=True, text=True, timeout=15)
 def turned(t="normal", z="1"):
+    if not GN:
+        o = next(x for x in json.loads(run("kscreen-doctor", "-j").stdout)["outputs"] if x.get("enabled")); run("kscreen-doctor", f"output.{o['name']}.rotation." + ("right" if t == "90" else "none"), f"output.{o['name']}.scale.{z}"); return
     name = next(l.split("Monitor ")[1].split()[0] for l in run("gdctl", "show").stdout.splitlines() if "Monitor " in l)
     r = run("gdctl", "set", "--logical-monitor", "--primary", "--monitor", name, "--transform", t, "--scale", z); r.returncode and print("gdctl:", (r.stderr or r.stdout)[-200:])
 W, did = None, False
@@ -57,7 +59,7 @@ try:
     else: b = [e for e in ev()[n:] if e[0] == "b"]; L.check("clicks on the lines reach the window below", len(b) == 3, ev()[n:]); put(type="in", e=[["k", 30, 1], ["k", 30, 0]]); time.sleep(.3); L.check("the keyboard stays with it", any(e[:2] == ["k", "a"] for e in ev()[n:]))
     put(type="draw", op="s", id=2, c="0000ff", w=12); put(type="draw", op="p", id=2, p=[1000, 9000, 6000, 9000]); f = frame("two"); L.check("a second line", blue(at(f, 3000, 9000)) and red(at(f, 3000, 3000)), (at(f, 3000, 9000), at(f, 3000, 3000)))
     put(type="draw", op="u", id=2); f = frame("undo"); L.check("undo takes only that", not blue(at(f, 3000, 9000)) and red(at(f, 3000, 3000)))
-    if GN:
+    if True:
         did = True
         for what, a in (("turned right", ("90",)), ("zoomed to 125 %", ("normal", "1.25"))):
             turned(*a); time.sleep(3); f = frame(what.replace(" ", "-").replace("%", "")); L.check(f"{what}: the lines follow", all(red(at(f, *p)) for p in pts), (f.shape, [at(f, *p) for p in pts]))
