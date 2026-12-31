@@ -1273,6 +1273,16 @@ Administrators can give the computers a newer agent or helper without going to e
 2. "Update" for one computer, or "Update all". Try one computer first. At most 8 are loading at a time. A computer is
    disconnected for a few seconds, and a locked one has to be unlocked first.
 
+A helper that is not connected, for example because the server has another address now, cannot be updated from there. On that
+Linux computer or Mac, in the project's folder:
+
+```
+./update-helper.sh
+```
+
+It builds the helper, keeps the pin, the id and the key of the installed one, asks for the server's address (Enter keeps the one
+it shows) and for the password of `sudo`. `--server <address>` or `--yes` ask nothing.
+
 What can go wrong, and what happens then:
 
 | | |
