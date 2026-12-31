@@ -165,6 +165,7 @@ private:
     if (!mgr||!shm) return fail("this compositor has no wlr-screencopy");
     if (!out) return fail("no monitor");
     const int mw=out->w,mh=out->h,mt=out->turn;
+    const bool hypr=l.version("hyprland_toplevel_export_manager_v1")||l.version("hyprland_global_shortcuts_manager_v1");
     const uint32_t ver=zwlr_screencopy_manager_v1_get_version(mgr);
     wl_buffer* buf=nullptr;
     frame have;                              // what buf was made for
@@ -196,7 +197,9 @@ private:
       if (f.failed) return fail("the compositor refused the picture");
       first=false;
       std::unique_lock<std::mutex> g(mu_);
-      ord_=order_of(f.fmt); flip_=(f.flags&1)!=0; turn_=mt;
+      ord_=order_of(f.fmt); flip_=(f.flags&1)!=0;
+      // sway and others give the picture as the monitor gets it, hyprland gives it upright already
+      turn_=(turn_swaps(mt)?mw!=mh&&(int)f.w==mw&&(int)f.h==mh:hypr)?0:mt;
       full_=true; broken_=false; why_.clear();
       cv_.notify_all();
       cv_.wait(g,[&]{return !full_||end_;});
