@@ -500,3 +500,16 @@ Done (2026-12-27): macOS, with made-up helpers, and the helper's part with real 
 - [ ] Windows: it has not been compiled there yet. winget, `.msi`, `.exe` and removing, with the helper as a service
 - [ ] Linux: `tests/software_test.py` as root in a namespace (made-up pacman), and a real package
 - [ ] macOS: a real `.pkg`
+
+## GNOME and KDE on Wayland, and turned monitors
+
+Written on 2026-12-31 without a Linux desktop at hand. Checked only: it compiles (Manjaro, macOS), and the arithmetic of all eight ways a
+monitor can be turned.
+
+- [ ] KDE: the question appears once, not again after restarting the agent; small pictures, full view, mouse, wheel and keyboard
+- [ ] GNOME: the same
+- [ ] Refusing, not answering, choosing one of two monitors, stopping the sharing from the desktop's own sign, `--no-control`
+- [ ] Two monitors with different zoom levels: the mouse lands where the teacher points
+- [ ] A monitor turned left, right and upside down: KDE, GNOME, Hyprland, X11, Windows and macOS; also turned during a view
+- [ ] GNOME: lock, unlock from the dashboard, the student signing in while locked, a screen the student had locked, a computer that signs in by itself
+- [ ] The full view while GNOME is locked

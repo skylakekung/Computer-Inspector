@@ -527,7 +527,8 @@ What each system needs:
 | System | Capture | Needs |
 |---|---|---|
 | Linux, X11 session | `XGetImage` | `libx11-dev` when building. |
-| Linux, Wayland session | the `grim` program | `grim` installed, and a compositor that supports it (Hyprland, Sway, ...). GNOME and KDE do not: log in to an X11 session there. |
+| Linux, Wayland session | the `grim` program | `grim` installed, and a compositor that supports it (Hyprland, Sway, ...). |
+| Linux, Wayland on GNOME or KDE | the desktop portal and PipeWire | the student's permission, once: see "GNOME and KDE" below. |
 | Windows | GDI | Nothing extra. The agent must run in the student's own session (not as a service). |
 | macOS 14+ | ScreenCaptureKit | **Screen recording permission** for the app that starts the agent (Terminal, for example): System Settings > Privacy & Security > Screen & System Audio Recording. The first view asks for it; start the agent again after allowing it. |
 
@@ -611,18 +612,42 @@ what happens when the screen is locked or its resolution changes during a view.
 |---|---|---|
 | Wayland with `wlr-screencopy`: Hyprland, Sway, ... | `wlr-screencopy` | virtual pointer and keyboard of the compositor |
 | X11 | shared memory (`XShm`) | `XTest` |
-| Wayland on GNOME or KDE | not possible yet: log in to an X11 session | |
+| Wayland on GNOME or KDE | the desktop portal and PipeWire | the same portal session |
+
+##### GNOME and KDE
+
+These two let no program read the screen by itself. The agent asks through `xdg-desktop-portal`, and
+the desktop shows the student a window: **select every monitor, allow remote control, and leave
+"remember" on where it is offered.** After that nobody is asked again: the desktop gives a token
+that the agent keeps next to its key (`agent.key.screen`, readable only by its owner).
+
+- It is asked the first time a dashboard wants a picture, so allow it once when you set the computer up.
+- One permission covers the small pictures, screenshots, the full view and the mouse and keyboard.
+  With `--no-control` the agent asks for the screen only.
+- After a refusal, the small pictures ask again after 10 minutes at the earliest; opening the full view asks at once.
+- The desktop shows its own sign that the screen is shared. The sharing ends a minute after the last use.
+- Starting the agent another way (by hand instead of at sign-in) can count as another program and be asked once more.
+- A monitor the student did not select cannot be seen.
+- To take it back: GNOME Settings > Apps, KDE System Settings > Application Permissions, or delete the token file.
+
+The agent must be built with PipeWire (`libpipewire`; Debian/Ubuntu: `libpipewire-0.3-dev libglib2.0-dev`, Fedora:
+`pipewire-devel glib2-devel`), and `xdg-desktop-portal-gnome` or `xdg-desktop-portal-kde` must be installed, as they are by default.
+
+##### Monitors standing upright
+
+A turned monitor is shown the way the student sees it, in the small pictures and the full view, and the
+mouse and drawing follow. On Windows a turned monitor is read with GDI, which is a little slower.
 
 The video is encoded by the system's libavcodec (FFmpeg) with x264, or OpenH264 where that is
 missing. Nothing needs root. The agent must be built where these are installed; without them
 it is built without the full-resolution view, and CMake says so:
 
 ```
-sudo pacman -S pkgconf ffmpeg wayland libxkbcommon libx11 libxext libxfixes libxrandr libxtst
+sudo pacman -S pkgconf ffmpeg pipewire glib2 wayland libxkbcommon libx11 libxext libxfixes libxrandr libxtst
 ```
 
 ```
-sudo apt install pkg-config libavcodec-dev libavutil-dev libwayland-dev libxkbcommon-dev libx11-dev libxext-dev libxfixes-dev libxrandr-dev libxtst-dev
+sudo apt install pkg-config libavcodec-dev libavutil-dev libpipewire-0.3-dev libglib2.0-dev libwayland-dev libxkbcommon-dev libx11-dev libxext-dev libxfixes-dev libxrandr-dev libxtst-dev
 ```
 
 For `--monitor`, `hyprctl monitors` or `xrandr` lists the names (`HDMI-A-1`, `eDP-1`). Without it
@@ -730,7 +755,8 @@ A game that takes the whole screen for itself (exclusive full screen) may cover 
 |---|---|---|
 | Windows | a window on top of every monitor; low-level hooks swallow everything but the teacher's input | Ctrl+Alt+Del and Win+L belong to Windows. From Ctrl+Alt+Del a student can sign out or, unless the school turned it off, end the agent in Task Manager |
 | macOS | a window over every display and an event tap. Needs **Accessibility** for the app that runs the agent, like Control | the power button |
-| Linux, Wayland | `ext-session-lock`, the protocol real screen lockers use. Hyprland and Sway have it; GNOME and KDE do not, and the dashboard says so | switching to a text console (Ctrl+Alt+F3), which asks for a password |
+| Linux, Wayland | `ext-session-lock`, the protocol real screen lockers use. Hyprland and Sway have it; KDE does not, and the dashboard says so | switching to a text console (Ctrl+Alt+F3), which asks for a password |
+| Linux, Wayland on GNOME | GNOME's own lock screen. It cannot show the teacher's message. The student's password opens it, and the agent locks it again within about a second | the moment until it is locked again; the same text console. A lock screen turned off by the school: the dashboard says that it did not lock |
 | Linux, X11 | one window over everything that holds the mouse and keyboard | the same |
 
 On Hyprland, set `misc:allow_session_lock_restore = true`. If the small lock process should ever
