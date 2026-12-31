@@ -59,6 +59,7 @@ struct mah {
   bool input=false;        // and the mouse and keyboard
   bool draw=false;         // and drawing on its screen
   bool locked=false;       // the teacher keeps it locked (classroom lock)
+  std::string lock_mute;   // why the lock there cannot show a message: GNOME, KDE, pango; "" it can, or not known
   bool block=false;        // its agent closes blocked programs
   std::string focus="old"; // focus mode: "" can hide windows, else why not
   std::string hit,hit_why; int64_t hit_at=0;   // the last blocked program there, why it could not be closed, when
@@ -265,7 +266,7 @@ private:
 
   // names, descriptions, groups and removed computers, kept in machines.json next to the executable
   struct meta {std::string name,desc;};
-  struct spec {std::string cpu_model; int16_t cores=0; uint64_t ram_tot_mb=0; bool remote=false,input=false,block=false,draw=false; std::string focus="old";};
+  struct spec {std::string cpu_model; int16_t cores=0; uint64_t ram_tot_mb=0; bool remote=false,input=false,block=false,draw=false; std::string focus="old",lock_mute;};
   std::map<std::string,meta> meta_;  // guarded by mu_
   std::map<std::string,spec> specs_; // hardware identity; kept when a machine is forgotten
   std::set<std::string> removed_;    // guarded by mu_

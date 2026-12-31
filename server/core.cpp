@@ -209,7 +209,7 @@ static json b_snp(const std::vector<mah>&snp,const std::vector<core::removed_pc>
       {"learn",h.learning(m.id,n)},
       {"name",m.name},{"desc",m.desc},
       {"cpu_model",m.cpu_model},{"cores",m.cores},{"ram_tot_mb",m.ram_tot_mb},
-      {"remote",m.remote},{"input",m.input},{"draw",m.draw},{"locked",m.locked},{"block",m.block},{"focus",m.focus},{"web",m.web},{"ws",m.ws},{"ws_why",m.ws_why},{"ws_guard",m.ws_guard},{"ws_ca",m.ws_ca},{"as",m.as},{"as_why",m.as_why},{"helper",m.helper},{"fs",m.fs},{"hfs",m.hfs},{"svc",m.svc},{"wake",m.wake},
+      {"remote",m.remote},{"input",m.input},{"draw",m.draw},{"locked",m.locked},{"lock_mute",m.lock_mute},{"block",m.block},{"focus",m.focus},{"web",m.web},{"ws",m.ws},{"ws_why",m.ws_why},{"ws_guard",m.ws_guard},{"ws_ca",m.ws_ca},{"as",m.as},{"as_why",m.as_why},{"helper",m.helper},{"fs",m.fs},{"hfs",m.hfs},{"svc",m.svc},{"wake",m.wake},
       {"hit",m.hit_at?json{{"app",m.hit},{"why",m.hit_why},{"at",m.hit_at},{"site",m.hit_site}}:json()}
     });
   }
@@ -2634,7 +2634,7 @@ void core::agent_msg(ix::WebSocket&ws,const std::string&ip,const std::string&txt
       std::lock_guard<std::mutex> lock(mu_);
       auto cn=conns_.find(&ws);
       if (cn!=conns_.end()) {cn->second.old=!j.contains("thumb"); cn->second.locks=locks; cn->second.blocks=j.contains("block")&&j["block"]==true; cn->second.files=j.contains("files")&&j["files"]==true?1:2; cn->second.fs=j.contains("fs")&&j["fs"]==true; cn->second.focus=j.contains("focus")&&j["focus"].is_string();}   // old: from before the card previews
-      if (!removed_.count(c.id)) specs_[c.id]={model,static_cast<int16_t>(core_count),ram_mb,j.contains("remote")&&j["remote"]==true,j.contains("input")&&j["input"]==true,j.contains("block")&&j["block"]==true,j.contains("draw")&&j["draw"]==true,j.contains("focus")&&j["focus"].is_string()?str("focus").substr(0,200):"old"};
+      if (!removed_.count(c.id)) specs_[c.id]={model,static_cast<int16_t>(core_count),ram_mb,j.contains("remote")&&j["remote"]==true,j.contains("input")&&j["input"]==true,j.contains("block")&&j["block"]==true,j.contains("draw")&&j["draw"]==true,j.contains("focus")&&j["focus"].is_string()?str("focus").substr(0,200):"old",str("lock_mute").substr(0,20)};
       }
       if (const std::string mac=str("mac");mac_ok(mac)) {
         if (banned("",c.id,mac)) {
@@ -5135,6 +5135,7 @@ std::vector<mah> core::machines() const {
       v.back().draw=sp->second.draw;
       v.back().block=sp->second.block;
       v.back().focus=sp->second.focus;
+      v.back().lock_mute=sp->second.lock_mute;
     }
     auto h=hits_.find(id);
     if (h!=hits_.end()) {v.back().hit=h->second.app; v.back().hit_why=h->second.why; v.back().hit_at=h->second.at; v.back().hit_site=h->second.site;}

@@ -309,6 +309,7 @@ int main(int argc, char *argv[]) {
       std::lock_guard<std::mutex> l(lm);
       a["locked"]=locked.load();            // knows the classroom lock
       if (locked) a["lock_text"]=lock_words;
+      a["lock_mute"]=lock_mute();           // "": the lock shows the teacher's words
     }
     a["block"]=!no_control;                 // closes blocked programs
     a["focus"]=no_control?"no-control":focus_no;   // "": can hide windows for focus mode
@@ -533,7 +534,7 @@ int main(int argc, char *argv[]) {
           json a={{"type","control_ack"},{"n",m["n"]},{"ok",why.empty()}};
           if (!why.empty()) a["why"]=why;
           if (list.is_array()) a["programs"]=list;
-          if (action=="lock_on"&&why.empty()) a["text"]=lock_has_text();
+          if (action=="lock_on"&&why.empty()) a["text"]=lock_mute().empty();
           ws.send(a.dump(-1,' ',false,json::error_handler_t::replace));
           // not asked for just now by a teacher who sees the answer, but after signing in
           if (m["n"]==0&&action=="lock_on"&&!why.empty()) ws.send(json{{"type","lock_state"},{"on",false},{"why",why}}.dump(-1,' ',false,json::error_handler_t::replace));

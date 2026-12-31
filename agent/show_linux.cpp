@@ -126,7 +126,7 @@ class window {
 public:
   int run() {
     x11_quiet();
-    if (!lock_has_text()) return no("this agent was built without pango (README, \"Showing your screen\")");
+    if (!lock_can_write()) return no("this agent was built without pango (README, \"Showing your screen\")");
     if (!jpeg_.ok()) return no("libavcodec here cannot read jpeg pictures");
     if (!(d_=XOpenDisplay(nullptr))) return no("this desktop shows no x11 windows (xwayland)");
     const int s=DefaultScreen(d_);

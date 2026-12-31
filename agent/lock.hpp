@@ -8,7 +8,12 @@
 // "" when the cover is up, else why not. at most 3 s. text: the teacher's words under the
 // padlock, may be empty. other words than before: the cover is taken away and comes again
 std::string lock_on(const std::string& text);
-bool lock_has_text();                        // whether this agent can show them (linux: needs pango)
+// "" when the cover can show them, else why not: "GNOME" or "KDE" (their own lock screen is used)
+// or "pango" (linux: the agent was built without it)
+std::string lock_mute();
+#ifdef __linux__
+bool lock_can_write();                       // lock_text() works. the teacher's screen uses it too (show_linux.cpp)
+#endif
 void lock_off();
 bool lock_is_on();                           // also false when it ended by itself
 // the teacher's mouse and keyboard work on this computer now: on windows and macos they go

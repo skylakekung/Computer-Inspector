@@ -125,7 +125,7 @@ void set_teacher(bool on) {
 }
 }
 
-bool lock_has_text() {return true;}
+std::string lock_mute() {return "";}
 bool lock_text(const std::string& text,int w,int h,int size,uint8_t* a) {
   @autoreleasepool {
     NSString* s=[[NSString alloc] initWithBytes:text.data() length:text.size() encoding:NSUTF8StringEncoding];

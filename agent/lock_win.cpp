@@ -207,7 +207,7 @@ void run(HANDLE ready,std::string* why) {
 }
 }
 
-bool lock_has_text() {return true;}
+std::string lock_mute() {return "";}
 bool lock_text(const std::string& text,int w,int h,int size,uint8_t* a) {
   std::wstring s((size_t)MultiByteToWideChar(CP_UTF8,0,text.data(),(int)text.size(),nullptr,0),L'\0');
   MultiByteToWideChar(CP_UTF8,0,text.data(),(int)text.size(),s.data(),(int)s.size());
