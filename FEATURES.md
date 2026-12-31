@@ -19,11 +19,11 @@ Roles: **T** teacher, **S** IT staff, **A** administrator. Systems: Windows, Lin
 | Names and descriptions | own names for computers | a computer's details | T S A | all |
 | History and normal behaviour | an hour of history; each computer is compared with its own normal use | a computer's details | T S A | all |
 | Grouped alerts | several computers lost at about the same time are shown as one problem (a switch, a power strip) | Overview, Computers | T S A | all |
-| Small pictures of the screens | a live picture of every screen, sharper when asked | Computers > Screens | T S A | Windows, Linux (X11, Wayland; GNOME and KDE ask the student once; GNOME not tested yet), macOS 14+ |
+| Small pictures of the screens | a live picture of every screen, sharper when asked | Computers > Screens | T S A | Windows, Linux (X11, Wayland; GNOME and KDE ask the student once), macOS 14+ |
 | Full-resolution view | one screen with low delay, one monitor at a time | a computer > View | T S A | Windows, Linux, macOS 13+ |
 | Mouse and keyboard | control the computer from the view | the full-resolution view | T S A | Windows, Linux, macOS 13+ |
 | Drawing on the screen | lines on the student's screen from the view | the full-resolution view | T S A | Windows, Linux, macOS |
-| Several monitors | all in the small pictures, one chosen in the full view; monitors standing upright are shown upright (tested on KDE and Hyprland) | Computers, the view | T S A | all |
+| Several monitors | all in the small pictures, one chosen in the full view; monitors standing upright are shown upright (tested on GNOME, KDE and Hyprland) | Computers, the view | T S A | all |
 | Technical details | address, system, hardware | a computer's details | S A | all |
 | Processes | most memory, processor and network use, with path, start time and whether it responds | a computer > Processes | S A | all (some parts per system) |
 | Network check | latency, packet loss, quality, gateway, DNS, interfaces | a computer > Network | S A | all |

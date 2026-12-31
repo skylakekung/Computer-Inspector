@@ -32,6 +32,7 @@ bool share_grab(std::vector<uint8_t>& rgb,int& w,int& h);       // like grab() i
 // the mouse and keyboard. nothing happens unless the student allowed them too
 bool share_input_on();
 void share_move(uint32_t node,double x,double y);
+void share_nudge(double dx,double dy);         // from where it is, in units after the zoom level
 void share_button(int code,bool down);
 void share_wheel(int dx,int dy);             // 120 = one notch; right and up are positive
 void share_key(int code,bool down);

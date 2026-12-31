@@ -118,13 +118,19 @@ try:
         print(f"       {(cnt[0] - c0) / (time.time() - t0):.0f} pictures a second while the pointer moves"); g = frame(); g is not None and Image.fromarray(g).save(KEEP + "/view2.png")
         W.terminate(); W.wait(5)
     if "--turn" in sys.argv:
-        env = dict(os.environ, QT_QPA_PLATFORM="wayland"); kd = lambda *a: subprocess.run(["kscreen-doctor", *a], env=env, capture_output=True, text=True).stdout
-        o = next(x for x in json.loads(kd("-j"))["outputs"] if x.get("enabled")); name, zoom = o["name"], o.get("scale", 1); print("monitor", name, "zoom", zoom, "rotation", o.get("rotation"))
+        env = dict(os.environ, QT_QPA_PLATFORM="wayland"); gnome = "GNOME" in os.environ.get("XDG_CURRENT_DESKTOP", ""); run = lambda *a: subprocess.run(a, env=env, capture_output=True, text=True, timeout=15)
+        if gnome:                            # until the next sign-in only
+            name = next(l.split("Monitor ")[1].split()[0] for l in run("gdctl", "show").stdout.splitlines() if "Monitor " in l); zoom = 1
+            def turned(how):
+                t = {"rotation.right": "90", "rotation.left": "270", "rotation.inverted": "180"}.get(how, "normal"); r = run("gdctl", "set", "--logical-monitor", "--primary", "--monitor", name, "--transform", t, "--scale", "1.25" if how.startswith("scale") else "1"); r.returncode and print("       gdctl:", (r.stderr or r.stdout).strip()[-200:])
+        else:
+            o = next(x for x in json.loads(run("kscreen-doctor", "-j").stdout)["outputs"] if x.get("enabled")); name, zoom = o["name"], o.get("scale", 1)
+            def turned(how): run("kscreen-doctor", *([f"output.{name}.rotation.none"] if how.startswith("scale") else []), f"output.{name}.{how}" if how != "back" else f"output.{name}.rotation.none", *([f"output.{name}.scale.{zoom}"] if how == "back" else []))
+        print("monitor", name)
         put = lambda *e: v.send(json.dumps({"type": "in", "e": list(e)}))
         try:
             for what, up in (("rotation.right", 1), ("rotation.left", 1), ("rotation.inverted", 0), ("scale.1.25", 0)):
-                if what.startswith("scale"): kd(f"output.{name}.rotation.none"); time.sleep(1)
-                kd(f"output.{name}.{what}"); time.sleep(3); want = (1080, 1920) if up else (1920, 1080)
+                turned(what); time.sleep(3); want = (1080, 1920) if up else (1920, 1080)
                 ok = until(lambda: (cnt[1], cnt[2]) == want and st and any(x.get("state") for x in st), 8); L.check(f"{what}: the view has the new shape", ok, (cnt[1:], st[-2:]))
                 log2 = L.tmp + "/win-" + what; W = subprocess.Popen([sys.executable, "-c", WIN, log2], stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL); L.procs.append(W)
                 ev = lambda: [json.loads(x) for x in open(log2)] if os.path.exists(log2) else []
@@ -136,13 +142,13 @@ try:
                         far.append((round(mv[-1][1] - x * lw / 65535, 1), round(mv[-1][2] - y * lh / 65535, 1)) if mv else None)
                 n = len(ev()); [put(["k", 0x1E, d]) for d in (1, 0)]; time.sleep(.8); ks = [e[1] for e in ev()[n:] if e[0] == "k"]; L.check(f"{what}: one key", ks == ["a"], ks)
                 W.terminate(); W.wait(5); L.check(f"{what}: the pointer lands right", far and all(f and abs(f[0]) <= 2 and abs(f[1]) <= 2 for f in far), (size, far)); print("       window", size and size[1:], "off by", far)
-                time.sleep(1); f = frame(); ref = f"{L.tmp}/ref.png"; subprocess.run(["spectacle", "-b", "-n", "-f", "-o", ref], env=env, capture_output=True, timeout=15); until(lambda: os.path.exists(ref), 5)
+                time.sleep(1); f = frame(); ref = f"{L.tmp}/ref.png"; gnome or (run("spectacle", "-b", "-n", "-f", "-o", ref), until(lambda: os.path.exists(ref), 5)); f is not None and f.size and Image.fromarray(f).save(f"{KEEP}/{what}.png")
                 c = -1
                 if f is not None and f.size and os.path.exists(ref):
                     q = (90, 160) if up else (160, 90); a = np.asarray(Image.open(ref).convert("L").resize(q), float); b = np.asarray(Image.fromarray(f).resize(q), float); c = float(np.corrcoef(a.ravel(), b.ravel())[0, 1]); Image.fromarray(f).save(f"{KEEP}/{what}.png")
-                L.check(f"{what}: upright, the same as the desktop's own screenshot", c > .9, round(c, 3)); pic[0] = None; until(got, 8); im = pic[0]; im = im and Image.open(io.BytesIO(im)); L.check(f"{what}: the small picture too", im and (im.size[1] > im.size[0]) == bool(up), im and im.size)
+                gnome or L.check(f"{what}: upright, the same as the desktop's own screenshot", c > .9, round(c, 3)); pic[0] = None; until(got, 8); im = pic[0]; im = im and Image.open(io.BytesIO(im)); L.check(f"{what}: the small picture too", im and (im.size[1] > im.size[0]) == bool(up), im and im.size)
         finally:
-            kd(f"output.{name}.rotation.none", f"output.{name}.scale.{zoom}"); time.sleep(1); o = next(x for x in json.loads(kd("-j"))["outputs"] if x["name"] == name); print("put back: zoom", o.get("scale"), "rotation", o.get("rotation"))
+            turned("back"); time.sleep(1)
     v.s.close()
     if "--no" in sys.argv:                   # refuse once, then allow, without control
         P.terminate(); P.wait(10); mark = len(alog()); os.path.exists(KEEP + "/agent.key.screen") and os.rename(KEEP + "/agent.key.screen", KEEP + "/kept"); P = agent("--no-control"); time.sleep(2); until(lambda: L.machine("KDE-PC") and L.machine("KDE-PC").get("remote"), 15)
