@@ -32,16 +32,16 @@ Gio.bus_own_name_on_connection(b, "org.freedesktop.systemd1", Gio.BusNameOwnerFl
 def case(title, first, then, want, times, late=None):
     asked.clear(); after[0] = then; open(clog, "w").close(); start(*first); time.sleep(.6); f = f"{L.tmp}/a{case.n}.log"; case.n += 1; print("       --", title)
     p = subprocess.Popen([os.path.join(BUILD, "agent"), "--host", "127.0.0.1", "--port", str(L.port), "--pin", L.pin, "--join-key-file", L.tmp + "/join", "--id", "PC", "--key-file", L.tmp + "/agent.key", "--no-autostart", "--no-web-setup"], env=dict(os.environ, XDG_CURRENT_DESKTOP=HERE), stdout=open(f, "w"), stderr=subprocess.STDOUT); L.procs.append(p)
-    lg = lambda: open(f, errors="replace").read(); until(lambda: L.machine("PC") and L.machine("PC").get("status") != "offline" and "Signed in" in lg() or "Joined" in lg(), 15); end = time.time() + 14
+    lg = lambda: open(f, errors="replace").read(); end = time.time() + 14
     while time.time() < end and want not in lg():
         L.call("/thumbs", {"ids": ["PC"]}); time.sleep(.4)
         if late and time.time() > end - 11: start(*late); late = None
-    L.check(want, want in lg(), [l for l in lg().splitlines() if "[s" in l]); L.check(f"started again {times} times", len(asked) == times and all(a == ("xdg-desktop-portal.service", "replace") for a in asked), asked); L.check("nothing about grim", "grim" not in lg()); p.terminate(); p.wait(10)
+    print(f"       after {time.time() - end + 14:.1f} s"); L.check(want, want in lg(), [l for l in lg().splitlines() if "[s" in l]); L.check(f"started again {times} times", len(asked) == times and all(a == ("xdg-desktop-portal.service", "replace") for a in asked), asked); L.check("nothing about grim", "grim" not in lg()); p.terminate(); p.wait(10)
 case.n = 0
 case("refuses, as on the laptop", ("refuses", OTHER), ("right", HERE), "the student did not allow it", 1); L.check("the student was asked", calls().count("Start") == 1, calls())
 case("offers nothing", ("empty", OTHER), ("right", "ubuntu:" + HERE), "the student did not allow it", 1)
 case("the new one is wrong too: said, no endless restarts", ("refuses", OTHER), ("refuses", OTHER), f"still the one of {OTHER}: restart that computer", 1)
 case("the right one that refuses is left alone", ("refuses", HERE), ("right", HERE), "refused to share the screen (CreateSession)", 0)
 case("not ready at first: tried again later", ("empty", HERE), ("right", HERE), "the student did not allow it", 0, late=("right", HERE))
-t = time.time(); case("it cannot be started again: tried as it is, at once", ("right", OTHER), None, "the student did not allow it", 1); print(f"       {time.time() - t:.1f} s")
+case("it cannot be started again: tried as it is", ("right", OTHER), None, "the student did not allow it", 1)
 L.end()
