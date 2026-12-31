@@ -175,6 +175,7 @@
     #shbar p { flex: 1 1 200px; margin: 0; }
     #shbar .dot { width: 10px; height: 10px; border-radius: 50%; background: var(--crit); }
     .note { color: var(--muted); font-size: 14px; margin: 0; }
+    #cmute { color: var(--warn); margin-top: 8px; }
     .panel { background: var(--panel); border: 1px solid var(--line); border-radius: 8px; padding: 16px 18px; }
     .panel h2 { font-size: 17px; line-height: 1.35; margin: 0; }
     .sech { display: flex; flex-wrap: wrap; align-items: center; gap: 6px 12px; min-height: 36px; margin-bottom: 4px; }
@@ -1703,6 +1704,7 @@
         <label for="ctext" id="ctextl"></label>
         <textarea id="ctext" maxlength="500" rows="4"></textarea>
         <p class="small" id="chint"></p>
+        <p class="note" id="cmute" hidden></p>
         <div class="pv" id="cv"></div>
         <p class="err" id="cerr" role="alert"></p>
         <div class="acts">
@@ -1983,8 +1985,8 @@
     msgHint: "ข้อความจะแสดงเป็นหน้าต่างบนเครื่องของนักเรียนจนกว่าจะปิด (ไม่เกิน 500 ตัวอักษร) และระบบจะบันทึกไว้ในประวัติ",
     msgSend: "ส่ง", msgEmpty: "กรุณาระบุข้อความก่อนส่ง", msgDone: x => `ส่งข้อความถึง ${x.n} เรียบร้อยแล้ว`,
     msgLocked: "เครื่องที่ถูกล็อกจะแสดงข้อความหลังจากปลดล็อก",
-    lkTitle: n => `ยืนยันการล็อก ${n}`, lkLabel: "ข้อความบนหน้าจอที่ล็อก (ไม่บังคับ)", lkHint: "ไม่เกิน 200 ตัวอักษร · กด Enter เพื่อล็อก, Shift+Enter เพื่อขึ้นบรรทัดใหม่",
-    lkNoText: l => `ล็อกเรียบร้อยแล้ว แต่ไม่สามารถแสดงข้อความได้: ${l} (agent รุ่นเก่า หรือ Linux ที่ไม่มี Pango)`,
+    lkTitle: n => `ยืนยันการล็อก ${n}`, lkLabel: "ข้อความบนหน้าจอที่ล็อก (ไม่บังคับ)", lkMute: (l, more, d) => `ข้อความนี้จะไม่แสดงบน ${l}${more ? ` และอีก ${more} เครื่อง` : ""} เนื่องจาก ${d.join(" และ ")} ใช้หน้าจอล็อกของระบบเอง หากต้องการแจ้งนักเรียน กรุณาส่งข้อความก่อนล็อก`, lkHint: "ไม่เกิน 200 ตัวอักษร · กด Enter เพื่อล็อก, Shift+Enter เพื่อขึ้นบรรทัดใหม่",
+    lkNoText: l => `ล็อกเรียบร้อยแล้ว แต่ไม่สามารถแสดงข้อความได้: ${l} (GNOME, KDE, agent รุ่นเก่า หรือ Linux ที่ไม่มี Pango)`,
     lockBtn: "ล็อก", unlockBtn: "ปลดล็อก", lockTag: "ถูกล็อก", unlockLater: x => `${x.n} จะถูกปลดล็อกเมื่อกลับมาออนไลน์`,
     lockDone: x => `ล็อก ${x.n} เรียบร้อยแล้ว หน้าจอ เมาส์ และแป้นพิมพ์จะไม่สามารถใช้งานได้จนกว่าจะปลดล็อก`, unlockDone: x => `ปลดล็อก ${x.n} เรียบร้อยแล้ว`,
     blTitle: "โปรแกรมและเว็บไซต์ที่จำกัดการเข้าถึง", blNew: "สร้างรายการจำกัดการเข้าถึง", blNewTitle: "จำกัดการเข้าถึงโปรแกรมและเว็บไซต์", blEditTitle: n => `แก้ไข ${n}`, blName: "ชื่อรายการ", blNameHint: "เช่น เกม",
@@ -2049,8 +2051,8 @@
     msgHint: "The message is shown in a window on the student's computer until it is closed (500 characters at most), and is recorded.",
     msgSend: "Send", msgEmpty: "Please enter a message", msgDone: x => `Message sent to ${x.n}`,
     msgLocked: "Locked computers show it once they are unlocked.",
-    lkTitle: n => `Lock ${n}?`, lkLabel: "Message on the locked screen (optional)", lkHint: "200 characters at most · Enter locks, Shift+Enter starts a new line",
-    lkNoText: l => `locked, but not showing the message: ${l} (an older agent, or Linux without Pango)`,
+    lkTitle: n => `Lock ${n}?`, lkLabel: "Message on the locked screen (optional)", lkMute: (l, more, d) => `This message will not be shown on ${l}${more ? ` and ${more} more` : ""}: ${d.join(" and ")} ${d.length > 1 ? "use their" : "uses its"} own lock screen. To inform the students, please send a message before locking.`, lkHint: "200 characters at most · Enter locks, Shift+Enter starts a new line",
+    lkNoText: l => `locked, but not showing the message: ${l} (GNOME, KDE, an older agent, or Linux without Pango)`,
     lockBtn: "Lock", unlockBtn: "Unlock", lockTag: "Locked", unlockLater: x => `${x.n} will be unlocked when it is back online`,
     lockDone: x => `${x.n} has been locked. Its screen, mouse and keyboard are unavailable until it is unlocked`, unlockDone: x => `${x.n} has been unlocked`,
     blTitle: "Restricted programs and websites", blNew: "New restriction list", blNewTitle: "Restrict programs and websites", blEditTitle: n => `Edit ${n}`, blName: "List name", blNameHint: "For example: Games",
@@ -4982,6 +4984,9 @@
     $("chint").textContent = lock ? `${T.gLockBody} ${T.lkHint}` : T.msgHint + (ms.some(m => m.locked) ? " " + T.msgLocked : "");
     $("ccancel").textContent = T.mCancel;
     $("csend").textContent = !lock ? T.msgSend : one ? T.lockBtn : T.gLockYes;
+    const mute = lock ? ms.filter(m => online(m) && (m.lock_mute === "GNOME" || m.lock_mute === "KDE")) : [];
+    $("cmute").hidden = !mute.length;
+    $("cmute").textContent = mute.length ? T.lkMute(mute.slice(0, 5).map(m => labelOf(m.id)).join(", "), Math.max(0, mute.length - 5), [...new Set(mute.map(m => m.lock_mute))].sort()) : "";
     pvPut("cv", lock ? "lock" : "message", ms);
     $("cerr").textContent = "";
     $("ctext").value = "";

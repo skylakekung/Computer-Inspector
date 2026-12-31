@@ -360,8 +360,9 @@ private:
 #endif
 }
 
+std::string lock_mute() {return on_gnome()?"GNOME":on_kde()?"KDE":lock_can_write()?"":"pango";}
 #ifdef HAVE_PANGO
-bool lock_has_text() {return !on_gnome()&&!on_kde();}
+bool lock_can_write() {return true;}
 bool lock_text(const std::string& text,int w,int h,int size,uint8_t* a) {
   cairo_surface_t* s=cairo_image_surface_create(CAIRO_FORMAT_A8,w,h);
   cairo_t* c=cairo_create(s);
@@ -387,7 +388,7 @@ bool lock_text(const std::string& text,int w,int h,int size,uint8_t* a) {
   return need<=h;
 }
 #else
-bool lock_has_text() {return false;}
+bool lock_can_write() {return false;}
 bool lock_text(const std::string&,int,int,int,uint8_t*) {return true;}
 #endif
 
