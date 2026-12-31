@@ -16,18 +16,22 @@ def serve(c, path, xml, f):
     for i in Gio.DBusNodeInfo.new_for_xml(f"<node>{xml}</node>").interfaces: c.register_object(path, i, lambda c, who, p, i, m, a, inv: inv.return_value(f(m, a.unpack())), None, None)
 m = lambda n, i="", o="": f'<method name="{n}">' + "".join(f'<arg type="{t}" direction="in"/>' for t in i) + "".join(f'<arg type="{t}" direction="out"/>' for t in o) + "</method>"
 class KWin:
-    def __init__(self, plasma="6"):
-        self.c, self.node, self.log, self.mins, self.text, self.failed, self.plasma, self.calls = conn(), None, [], {}, None, 0, plasma, []
+    def __init__(self, plasma="6", clash=0):
+        self.c, self.node, self.log, self.mins, self.text, self.failed, self.plasma, self.calls, self.clash, self.names = conn(), None, [], {}, None, 0, plasma, [], clash, {}
         serve(self.c, "/Scripting", '<interface name="org.kde.kwin.Scripting">' + m("isScriptLoaded", "s", "b") + m("loadScript", "ss", "i") + m("unloadScript", "s", "b") + "</interface>", self.scripting)
-        serve(self.c, "/Scripting/Script7" if plasma == "6" else "/7", '<interface name="org.kde.kwin.Script">' + m("run") + "</interface>", self.run); own(self.c, "org.kde.KWin")
+        for k in range(6): serve(self.c, f"/Scripting/Script{k}" if plasma == "6" else f"/{k}", '<interface name="org.kde.kwin.Script">' + m("run") + "</interface>", lambda n, a, k=k: self.run(k))
+        own(self.c, "org.kde.KWin")
     def scripting(self, n, a):
         self.log.append(n)
         if n == "isScriptLoaded": return GLib.Variant("(b)", (self.text is not None,))
         if n == "loadScript":
-            if self.text is not None: return GLib.Variant("(i)", (-1,))
-            self.path = a[0]; self.text = open(a[0]).read(); return GLib.Variant("(i)", (7,))
-        had = self.text is not None; self.text = None; self.kill(); return GLib.Variant("(b)", (had,))
-    def run(self, n, a):
+            if a[1] in self.names: return GLib.Variant("(i)", (-1,))
+            self.path = a[0]; self.names[a[1]] = len(self.names); self.text = open(a[0]).read(); return GLib.Variant("(i)", (self.names[a[1]],))
+        had = self.names.pop(a[0], None) is not None
+        if not self.names: self.text = None; self.kill()
+        return GLib.Variant("(b)", (had,))
+    def run(self, k):
+        if k < self.clash: return None           # the number of somebody else's script
         self.node = subprocess.Popen(["node", HERE + "/kde/fake_kwin.js", self.path, self.plasma], stdin=subprocess.PIPE, stdout=subprocess.PIPE, text=True); threading.Thread(target=self.read, args=(self.node,), daemon=True).start()
     def tell(self, o, node=None):
         try: p = node or self.node; p.stdin.write(json.dumps(o) + "\n"); p.stdin.flush()
@@ -44,7 +48,7 @@ class KWin:
                 self.c.call(name, path, iface, meth, GLib.Variant("(s)", (arg,)), None, 0, 25000, None, done)
     def kill(self):
         if self.node: self.node.kill(); self.node.wait(); self.node = None
-    def crash(self): self.kill(); self.text = None; own(self.c, "org.kde.KWin", False); self.c.close_sync(None)
+    def crash(self): self.kill(); self.text = None; self.names = {}; own(self.c, "org.kde.KWin", False); self.c.close_sync(None)
 threading.Thread(target=GLib.MainLoop().run, daemon=True).start()
 def driver():
     p = subprocess.Popen([DRV], env=dict(os.environ, XDG_CURRENT_DESKTOP="KDE", WAYLAND_DISPLAY="wayland-9"), stdin=subprocess.PIPE, stdout=subprocess.PIPE, text=True); p.first = p.stdout.readline().strip(); return p
@@ -65,6 +69,7 @@ for plasma in ("6", "5"):
     check("nobody asks for a while: the script is taken out", until(lambda: K.text is None, 9)); check("asked again: loaded again", len(ids(do(p, "list"))) == 4)
     K.crash(); check("kwin gone: no windows, no hang", do(p, "list") == ""); K = KWin(); check("kwin back: works again", len(ids(do(p, "list"))) == 4)
     p.send_signal(signal.SIGKILL); p.wait(); check("the agent killed: the script's call fails and it stays silent", until(lambda: K.failed == 1, 3)); p = driver(); check("the next agent takes its place", len(ids(do(p, "list"))) == 4); p.stdin.close(); p.wait(5); K.crash()
+K = KWin(clash=2); p = driver(); check("two numbers taken by other scripts: works all the same", len(ids(do(p, "list"))) == 4); check("in the third try", len(K.names) == 3, K.names); p.stdin.close(); p.wait(5); check("all taken out", not K.names); K.crash()
 # ---- the lock
 S = {"on": False, "works": True, "locks": 0, "opens": 0, "hint": False}
 def saver(n, a):

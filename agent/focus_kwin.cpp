@@ -22,6 +22,7 @@ constexpr const char* SCRIPTING="org.kde.kwin.Scripting";
 constexpr const char* PLUGIN="computer-inspector-focus";
 constexpr const char* PATH="/ComputerInspector/Focus";
 constexpr const char* IFACE="org.computerinspector.Focus";
+constexpr int TRIES=5;
 constexpr size_t MAX_TEXT=4u<<20;
 
 // plasma 6 has windowList, plasma 5 clientList
@@ -188,35 +189,44 @@ private:
     const bool all=write(fd,js.data(),js.size())==(ssize_t)js.size();
     close(fd);
     {std::lock_guard<std::mutex> l(mu_); owner_=owner(); used_=now();}
-    if (GVariant* r=call("/Scripting",SCRIPTING,"unloadScript",g_variant_new("(s)",PLUGIN))) g_variant_unref(r);    // of an agent that was killed
-    int id=-1;
-    if (all)
-      if (GVariant* r=call("/Scripting",SCRIPTING,"loadScript",g_variant_new("(ss)",file.c_str(),PLUGIN))) {
+    take_out();                              // of an agent that was killed
+    // kwin numbers scripts by how many there are, so after one was taken out a new one can get the
+    // number of another, and "run" goes to that one. with ours left in, the next try gets the next number
+    bool in=false,runs=false;
+    for (int t=0;t<TRIES&&all&&!runs;t++) {
+      int id=-1;
+      if (GVariant* r=call("/Scripting",SCRIPTING,"loadScript",g_variant_new("(ss)",file.c_str(),plugin(t).c_str()))) {
         if (g_variant_is_of_type(r,G_VARIANT_TYPE("(i)"))) g_variant_get(r,"(i)",&id);
         g_variant_unref(r);
       }
-    bool runs=false;
-    if (id>=0)
+      if (id<0) break;
+      in=true;
+      bool ran=false;
       for (const std::string& p:{"/Scripting/Script"+std::to_string(id),"/"+std::to_string(id)})       // plasma 6, plasma 5
-        if (!runs)
-          if (GVariant* r=call(p.c_str(),"org.kde.kwin.Script","run",nullptr)) {g_variant_unref(r); runs=true;}
-    if (runs) {                              // kwin reads the file only now, on its own time
+        if (!ran)
+          if (GVariant* r=call(p.c_str(),"org.kde.kwin.Script","run",nullptr)) {g_variant_unref(r); ran=true;}
+      if (!ran) continue;                    // kwin reads the file only now, on its own time
       std::unique_lock<std::mutex> l(mu_);
-      runs=cv_.wait_for(l,std::chrono::milliseconds(2000),[&]{return held_!=nullptr;});
+      runs=cv_.wait_for(l,std::chrono::milliseconds(700),[&]{return held_!=nullptr;});
     }
     unlink(file.c_str());
     loaded_=true;                            // unload() has something to do either way
     if (!runs) {
       unload();
-      if (!told_) std::fprintf(stderr,"[focus] kwin did not run the script (%s)\n",id<0?"not loaded":"no answer");
+      if (!told_) std::fprintf(stderr,"[focus] kwin did not run the script (%s)\n",in?"no answer":"not loaded");
       told_=true;
     }
     return runs;
   }
   void unload() {
     {std::lock_guard<std::mutex> l(mu_); reply("{\"end\":true}");}
-    if (GVariant* r=call("/Scripting",SCRIPTING,"unloadScript",g_variant_new("(s)",PLUGIN))) g_variant_unref(r);
+    take_out();
     loaded_=false;
+  }
+  static std::string plugin(int n) {return n?PLUGIN+("-"+std::to_string(n+1)):std::string(PLUGIN);}
+  void take_out() {
+    for (int t=0;t<TRIES;t++)
+      if (GVariant* r=call("/Scripting",SCRIPTING,"unloadScript",g_variant_new("(s)",plugin(t).c_str()))) g_variant_unref(r);
   }
   std::mutex turn_;                          // one ask() at a time; before mu_
   std::mutex mu_;

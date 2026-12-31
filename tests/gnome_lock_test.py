@@ -20,7 +20,7 @@ try:
         r = order("lock"); L.check("refused, and GDM is named", r[0] != 200 and "GDM" in json.dumps(r[1]), r); time.sleep(2); L.check("not shown as locked", not (L.machine("PC") or {}).get("locked")); L.check("the agent still runs", P.poll() is None)
     else:
         t = time.time(); r = order("lock", text="test"); L.check("locks", r[0] == 200 and until(hint, 3), r); print(f"       after {time.time() - t:.1f} s"); L.check("the dashboard shows it", until(lambda: L.machine("PC").get("locked"), 5))
-        L.check("the teacher is told that the message is not shown", "without the message" in json.dumps(r[1]), r); time.sleep(2)
+        L.check("the teacher is told that the message is not shown", (r[1] or {}).get("notext") == ["PC"], r); time.sleep(2)
         for k in (1, 2, 3):
             sh("loginctl", "unlock-session", SES); L.check(f"opened as with the password ({k})", until(lambda: not hint(), 3)); t = time.time(); L.check("locks again", until(hint, 5)); print(f"       after {time.time() - t:.1f} s"); time.sleep(1.5)
         L.check("stays locked", hint()); order("unlock"); L.check("the teacher unlocks", until(lambda: not hint(), 4)); time.sleep(2); L.check("stays open", not hint()); time.sleep(1)
