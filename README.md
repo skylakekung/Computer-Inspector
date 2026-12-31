@@ -628,6 +628,8 @@ that the agent keeps next to its key (`agent.key.screen`, readable only by its o
 - The desktop shows its own sign that the screen is shared. The sharing ends a minute after the last use.
 - Starting the agent another way (by hand instead of at sign-in) can count as another program and be asked once more.
 - A monitor the student did not select cannot be seen.
+- When a monitor is turned, zoomed or moved, the sharing begins again by itself. The view stops for a moment.
+- Tested on KDE Plasma 6.8. GNOME has not been tested yet.
 - To take it back: GNOME Settings > Apps, KDE System Settings > Application Permissions, or delete the token file.
 
 The agent must be built with PipeWire (`libpipewire`; Debian/Ubuntu: `libpipewire-0.3-dev libglib2.0-dev`, Fedora:
