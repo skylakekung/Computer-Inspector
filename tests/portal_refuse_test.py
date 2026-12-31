@@ -18,7 +18,7 @@ def serve():
     for i in n.interfaces: c.register_object("/org/freedesktop/portal/desktop", i, call, lambda c, s, p, i, k: GLib.Variant("u", {"version": 2 if "Remote" in i else 5, "AvailableSourceTypes": 7, "AvailableCursorModes": 7, "AvailableDeviceTypes": 7}[k]), None)
     Gio.bus_own_name_on_connection(c, "org.freedesktop.portal.Desktop", Gio.BusNameOwnerFlags.NONE, None, None); GLib.MainLoop().run()
 threading.Thread(target=serve, daemon=True).start(); time.sleep(.5)
-L = Lab("refuse"); open(L.tmp + "/join", "w").write(json.dumps({"join_key": L.join})); env = dict(os.environ, XDG_CURRENT_DESKTOP="KDE")
+L = Lab("refuse"); open(L.tmp + "/join", "w").write(json.dumps({"join_key": L.join})); env = dict(os.environ)       # the same desktop as this stand-in, or the agent starts it again (portal_stale_test.py)
 P = subprocess.Popen([os.path.join(BUILD, "agent"), "--host", "127.0.0.1", "--port", str(L.port), "--pin", L.pin, "--join-key-file", L.tmp + "/join", "--id", "PC", "--key-file", L.tmp + "/agent.key", "--no-autostart", "--no-web-setup"], env=env, stdout=open(L.tmp + "/a.log", "a"), stderr=subprocess.STDOUT); L.procs.append(P)
 L.check("the agent offers the view", until(lambda: L.machine("PC") and L.machine("PC").get("remote"), 15)); lg = lambda: open(L.tmp + "/a.log").read(); thumb = lambda: L.call("/thumbs", {"ids": ["PC"]})
 until(lambda: thumb() and "[share]" in lg(), 10); L.check("the refusal is understood", "the student did not allow it" in lg(), lg()[-300:]); L.check("asked once", len(starts) == 1, len(starts))
