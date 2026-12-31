@@ -799,6 +799,7 @@ too soon, `501` the agent is too old, `502` failed on the computer (`why` says h
 `504` no answer. With `"ids": [...]`, `"group": "<group id>"` or `"all": true` instead of `"id"` the answer is
 `200` with `{"done": [ids], "failed": [{"id", "st", "why"}]}`, where `st` is one of the codes above, or `423` for the server's own computer, which is not shut down along with others.
 `"notext": [ids]` names computers that were locked but cannot show the message.
+The lock window in the dashboard says so beforehand for computers on GNOME and KDE.
 
 ### Assistance queue
 
