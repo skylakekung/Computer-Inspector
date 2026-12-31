@@ -23,7 +23,10 @@ now, asked, after = [None], [], [("right", HERE)]; clog = L.tmp + "/calls"; call
 def start(kind, desk):
     if now[0]: now[0].terminate(); now[0].wait()
     if kind: now[0] = subprocess.Popen([sys.executable, os.path.abspath(__file__), "portal", kind, clog], env=dict(os.environ, XDG_CURRENT_DESKTOP=desk)); L.procs.append(now[0])
-def restart(c, who, path, iface, name, args, inv): asked.append(args.unpack()); start(*after[0]); inv.return_value(GLib.Variant("(o)", ("/job/1",)))
+def restart(c, who, path, iface, name, args, inv):
+    asked.append(args.unpack())
+    if not after[0]: return inv.return_dbus_error("org.freedesktop.systemd1.NoSuchUnit", "not found")
+    start(*after[0]); inv.return_value(GLib.Variant("(o)", ("/job/1",)))
 b = Gio.bus_get_sync(Gio.BusType.SESSION); b.register_object("/org/freedesktop/systemd1", Gio.DBusNodeInfo.new_for_xml('<node><interface name="org.freedesktop.systemd1.Manager"><method name="RestartUnit"><arg type="s" direction="in"/><arg type="s" direction="in"/><arg type="o" direction="out"/></method></interface></node>').interfaces[0], restart, None, None)
 Gio.bus_own_name_on_connection(b, "org.freedesktop.systemd1", Gio.BusNameOwnerFlags.NONE, None, None); threading.Thread(target=GLib.MainLoop().run, daemon=True).start()
 def case(title, first, then, want, times, late=None):
@@ -40,4 +43,5 @@ case("offers nothing", ("empty", OTHER), ("right", "ubuntu:" + HERE), "the stude
 case("the new one is wrong too: said, no endless restarts", ("refuses", OTHER), ("refuses", OTHER), f"still the one of {OTHER}: restart that computer", 1)
 case("the right one that refuses is left alone", ("refuses", HERE), ("right", HERE), "refused to share the screen (CreateSession)", 0)
 case("not ready at first: tried again later", ("empty", HERE), ("right", HERE), "the student did not allow it", 0, late=("right", HERE))
+t = time.time(); case("it cannot be started again: tried as it is, at once", ("right", OTHER), None, "the student did not allow it", 1); print(f"       {time.time() - t:.1f} s")
 L.end()
