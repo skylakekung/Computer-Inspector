@@ -241,7 +241,7 @@ Hyprland (nested) and X11 (Xwayland). On macOS the same except the mouse. `tests
 - [ ] Two monitors: draw on the second one, then change the monitor
 - [ ] Full screen in the dashboard: the pens lie at the bottom of the picture
 - [ ] Draw with a finger or a pen on a tablet
-- [ ] KDE and Sway; GNOME must say that it cannot
+- [ ] KDE and Sway (GNOME: done 2026-12-31 with `tests/gnome_draw_test.py`, one monitor)
 - [ ] Over a full-screen game or film
 
 ## Student messages and raised hands

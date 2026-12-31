@@ -628,6 +628,8 @@ that the agent keeps next to its key (`agent.key.screen`, readable only by its o
 - The desktop shows its own sign that the screen is shared. The sharing ends a minute after the last use.
 - Starting the agent another way (by hand instead of at sign-in) can count as another program and be asked once more.
 - A monitor the student did not select cannot be seen.
+- If remote control was not allowed in that window, the view opens but Control does not, and the dashboard says so. Take the
+  permission back as below, then open the view again.
 - When a monitor is turned, zoomed or moved, the sharing begins again by itself. The view stops for a moment.
 - Tested on KDE Plasma 6.8 and GNOME 51 with one monitor. The lock on GNOME has not been tested yet.
 - To take it back: GNOME Settings > Apps, KDE System Settings > Application Permissions, or delete the token file.
@@ -728,7 +730,8 @@ the view ends or another monitor is chosen. Control and drawing take turns; line
 |---|---|
 | Windows | a see-through window on top |
 | macOS | a see-through window on top. It needs no permission of its own |
-| Linux, Wayland | `wlr-layer-shell`. Hyprland, Sway and KDE have it; GNOME does not, and the dashboard says so |
+| Linux, Wayland | `wlr-layer-shell`. Hyprland, Sway and KDE have it |
+| Linux, Wayland on GNOME | a window in the shape of the lines, through XWayland, which GNOME starts by itself. No extension is needed |
 | Linux, X11 | a window in the shape of the lines |
 
 A game that takes the whole screen for itself (exclusive full screen) may cover the lines. An agent started with

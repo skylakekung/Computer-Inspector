@@ -1,6 +1,7 @@
 // the drawing window on linux (agent --draw-window, see draw_posix.cpp). wayland: a surface on
-// the overlay layer (wlr-layer-shell: hyprland, sway, kde and others; gnome does not have it).
-// x11: a window with the shape of the lines, so it needs no compositor. both let the mouse through
+// the overlay layer (wlr-layer-shell: hyprland, sway, kde and others). x11: a window with the shape
+// of the lines, so it needs no compositor. gnome on wayland has no such layer, but shows this x11
+// window over everything, wayland programs too. all let the mouse through
 #include "draw.hpp"
 #include "screen_wayland.hpp"
 #include <algorithm>
@@ -53,12 +54,13 @@ struct lines {
 namespace {
 class way_draw {
 public:
+  // -1: no overlay layer here, nothing was answered
   int run(const screen_info& want) {
     if (!l_.open()) {answer("no the wayland session does not answer"); return 1;}
     comp_=(wl_compositor*)l_.bind(&wl_compositor_interface,4);
     shm_=(wl_shm*)l_.bind(&wl_shm_interface,1);
     auto* shell=(zwlr_layer_shell_v1*)l_.bind(&zwlr_layer_shell_v1_interface,3);
-    if (!shell) {answer("no this desktop does not let programs draw over it (hyprland, sway and kde do, gnome does not)"); return 1;}
+    if (!shell) return -1;
     if (!comp_||!shm_) {answer("no the wayland session is missing something"); return 1;}
     for (const auto& m:l_.monitors()) if (!m->gone&&(m->lw?m->lx:m->x)==want.x&&(m->lw?m->ly:m->y)==want.y&&m->w==want.w&&m->h==want.h) mon_=m.get();
     if (!mon_) {answer("no that monitor is gone"); return 1;}
@@ -162,20 +164,41 @@ private:
 #ifdef HAVE_X11_FEED
 #include "x11_monitor.hpp"
 #include <X11/Xutil.h>
+#include <X11/extensions/Xrandr.h>
 #include <X11/extensions/shape.h>
 
 namespace {
-int x11_draw(const screen_info& s) {
+// the monitor of this name as xwayland has it: its places and sizes may differ from wayland's
+bool xway_area(Display* d,screen_info& s) {
+  int n=0,k=0;
+  XRRMonitorInfo* m=XRRGetMonitors(d,DefaultRootWindow(d),True,&n);
+  bool found=false;
+  for (int i=0;m&&i<n&&!found;i++) {
+    char* a=XGetAtomName(d,m[i].name);
+    if ((a&&s.id==a)||n==1) {k=i; found=true;}
+    if (a) XFree(a);
+  }
+  if (found) {s.x=m[k].x; s.y=m[k].y; s.w=m[k].width; s.h=m[k].height;}
+  if (m) XRRFreeMonitors(m);
+  return found;
+}
+// xway: a wayland session, drawn on through xwayland
+int x11_draw(screen_info s,bool xway) {
   x11_quiet();
   Display* d=XOpenDisplay(nullptr);
-  if (!d) {answer("no cannot connect to the x11 session"); return 1;}
+  if (!d) {answer(xway?"no this desktop lets only X11 programs draw over it, and XWayland is not running":"no cannot connect to the x11 session"); return 1;}
+  int rr0=-1,rr1=0;
+  if (xway) {
+    if (!XRRQueryExtension(d,&rr0,&rr1)||!xway_area(d,s)) {answer("no that monitor is gone"); return 1;}
+    XRRSelectInput(d,DefaultRootWindow(d),RRScreenChangeNotifyMask);
+  }
   const int sc=DefaultScreen(d),depth=DefaultDepth(d,sc);
   Visual* v=DefaultVisual(d,sc);
   int e0=0,e1=0;
   if (!XShapeQueryExtension(d,&e0,&e1)) {answer("no this x11 screen has no shaped windows"); return 1;}
   if (v->red_mask!=0xFF0000||v->blue_mask!=0xFF||(depth!=24&&depth!=32)) {answer("no this x11 screen has unusual colors"); return 1;}
   if (s.w<1||s.h<1||s.w>16384||s.h>16384) {answer("no that monitor is gone"); return 1;}
-  const int W=s.w,H=s.h;
+  int W=s.w,H=s.h;
   XSetWindowAttributes a{};
   a.override_redirect=True;                  // the window manager has no say in it
   a.event_mask=ExposureMask|VisibilityChangeMask;
@@ -186,14 +209,15 @@ int x11_draw(const screen_info& s) {
   XMapRaised(d,w);
   XSync(d,False);
   answer("ok");
-  const Pixmap mask=XCreatePixmap(d,w,(unsigned)W,(unsigned)H,1);
+  Pixmap mask=XCreatePixmap(d,w,(unsigned)W,(unsigned)H,1);
   GC gc=XCreateGC(d,w,0,nullptr),mg=XCreateGC(d,mask,0,nullptr);
   XSetForeground(d,mg,1); XSetBackground(d,mg,0);
-  const int row=(W+7)/8;
+  int row=(W+7)/8;
   std::vector<uint32_t> px((size_t)W*H,0),out((size_t)W*H,0);
   std::vector<char> bits((size_t)row*H,0);
   lines in;
   int64_t at=0,raised=0;
+  bool shown=true;
   auto put=[&]{
     if (XImage* im=XCreateImage(d,v,(unsigned)depth,ZPixmap,0,(char*)out.data(),(unsigned)W,(unsigned)H,32,0)) {
       XPutImage(d,w,gc,im,0,0,0,0,(unsigned)W,(unsigned)H);
@@ -202,18 +226,32 @@ int x11_draw(const screen_info& s) {
     }
   };
   for (;;) {
-    bool again=false;
+    bool again=false,moved=false;
     while (XPending(d)) {
       XEvent e;
       XNextEvent(d,&e);
-      if (e.type==Expose) again=again||e.xexpose.count==0;
+      if (xway&&e.type==rr0+RRScreenChangeNotify) {XRRUpdateConfiguration(&e); moved=true;}
+      else if (e.type==Expose) again=again||e.xexpose.count==0;
       // not more than twice a second: another window may want to be on top just as much
-      else if (e.type==VisibilityNotify&&e.xvisibility.state!=VisibilityUnobscured&&now_ms()-raised>500) {XRaiseWindow(d,w); raised=now_ms();}
+      else if (e.type==VisibilityNotify&&e.xvisibility.state!=VisibilityUnobscured&&shown&&now_ms()-raised>500) {XRaiseWindow(d,w); raised=now_ms();}
+    }
+    if (moved) {                             // turned, zoomed or moved: the same lines on its new shape
+      const screen_info o=s;
+      if (!xway_area(d,s)||s.w<1||s.h<1||s.w>16384||s.h>16384) break;
+      if (o.x!=s.x||o.y!=s.y||o.w!=s.w||o.h!=s.h) {
+        W=s.w; H=s.h; row=(W+7)/8;
+        XMoveResizeWindow(d,w,s.x,s.y,(unsigned)W,(unsigned)H);
+        XFreePixmap(d,mask);
+        mask=XCreatePixmap(d,w,(unsigned)W,(unsigned)H,1);
+        px.assign((size_t)W*H,0); out.assign((size_t)W*H,0); bits.assign((size_t)row*H,0);
+        in.todo=2;
+      }
     }
     const int64_t t=now_ms();
     if (in.todo&&t-at>=33) {
       in.paint(px,W,H);
       std::fill(bits.begin(),bits.end(),0);
+      bool any=false;
       for (int y=0;y<H;y++)
         for (int x=0;x<W;x++) {
           const uint32_t p=px[(size_t)y*W+x],al=p>>24;
@@ -221,6 +259,7 @@ int x11_draw(const screen_info& s) {
           auto ch=[&](int sh){return std::min(255u,((p>>sh)&255)*255/al);};
           out[(size_t)y*W+x]=0xFF000000|ch(16)<<16|ch(8)<<8|ch(0);
           bits[(size_t)y*row+x/8]|=(char)(1<<(x%8));
+          any=true;
         }
       if (XImage* im=XCreateImage(d,v,1,XYBitmap,0,bits.data(),(unsigned)W,(unsigned)H,8,row)) {
         im->bitmap_bit_order=LSBFirst; im->byte_order=LSBFirst;
@@ -229,6 +268,8 @@ int x11_draw(const screen_info& s) {
         XDestroyImage(im);
       }
       XShapeCombineMask(d,w,ShapeBounding,0,0,mask,ShapeSet);
+      // gnome goes on showing the last picture of a window that has no shape left
+      if (any!=shown) {if (any) XMapRaised(d,w); else XUnmapWindow(d,w); shown=any;}
       again=true;
       at=t;
     }
@@ -265,11 +306,15 @@ int draw_main(const std::vector<std::string>& a) {
   if (on_wayland()) {
 #ifdef HAVE_WAYLAND_FEED
     static way_draw w;
-    return w.run(s);
+    const int rc=w.run(s);
+    if (rc>=0) return rc;
+#ifdef HAVE_X11_FEED
+    return x11_draw(s,true);
+#endif
 #endif
   } else {
 #ifdef HAVE_X11_FEED
-    return x11_draw(s);
+    return x11_draw(s,false);
 #endif
   }
   answer("no this agent was built without the libraries for it (README, \"Full-resolution view\")");
