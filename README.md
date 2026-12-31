@@ -756,7 +756,7 @@ A game that takes the whole screen for itself (exclusive full screen) may cover 
 | Windows | a window on top of every monitor; low-level hooks swallow everything but the teacher's input | Ctrl+Alt+Del and Win+L belong to Windows. From Ctrl+Alt+Del a student can sign out or, unless the school turned it off, end the agent in Task Manager |
 | macOS | a window over every display and an event tap. Needs **Accessibility** for the app that runs the agent, like Control | the power button |
 | Linux, Wayland | `ext-session-lock`, the protocol real screen lockers use. Hyprland and Sway have it; KDE does not, and the dashboard says so | switching to a text console (Ctrl+Alt+F3), which asks for a password |
-| Linux, Wayland on GNOME | GNOME's own lock screen. It cannot show the teacher's message. The student's password opens it, and the agent locks it again within about a second | the moment until it is locked again; the same text console. A lock screen turned off by the school: the dashboard says that it did not lock |
+| Linux, Wayland on GNOME | GNOME's own lock screen. It cannot show the teacher's message. The student's password opens it, and the agent locks it again within about a second | the moment until it is locked again; the same text console. Without GDM as the sign-in screen, or with the lock screen turned off, GNOME cannot lock: the dashboard says so |
 | Linux, X11 | one window over everything that holds the mouse and keyboard | the same |
 
 On Hyprland, set `misc:allow_session_lock_restore = true`. If the small lock process should ever
