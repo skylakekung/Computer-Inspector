@@ -637,6 +637,8 @@ that the agent keeps next to its key (`agent.key.screen`, readable only by its o
 - The desktop shows its own sign that the screen is shared. The sharing ends a minute after the last use.
 - Starting the agent another way (by hand instead of at sign-in) can count as another program and be asked once more.
 - A monitor the student did not select cannot be seen.
+- When a student signs out of one desktop and into another soon after, the sharing service of the first can live on, and it cannot share
+  the second. The agent notices and starts it again (`systemctl --user restart xdg-desktop-portal`), at most every 10 minutes.
 - If remote control was not allowed in that window, the view opens but Control does not, and the dashboard says so. Take the
   permission back as below, then open the view again.
 - When a monitor is turned, zoomed or moved, the sharing begins again by itself. The view stops for a moment.
