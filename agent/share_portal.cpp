@@ -8,9 +8,11 @@
 #include "wayland_link.hpp"
 #include <algorithm>
 #include <atomic>
+#include <cctype>
 #include <chrono>
 #include <condition_variable>
 #include <cstdio>
+#include <cstdlib>
 #include <cstring>
 #include <deque>
 #include <fcntl.h>
@@ -61,15 +63,91 @@ uint32_t prop(const char* iface,const char* name) {
   g_variant_unref(r);
   return n;
 }
+// the portal picks the desktop's part by its own XDG_CURRENT_DESKTOP, once. when the student signs out
+// of one desktop and into another soon after, the old portal can live on and then shares nothing
+uint32_t portal_pid() {                      // 0: it does not run (it starts when it is first asked)
+  if (!bus()) return 0;
+  GVariant* r=g_dbus_connection_call_sync(bus(),"org.freedesktop.DBus","/org/freedesktop/DBus","org.freedesktop.DBus","GetConnectionUnixProcessID",
+    g_variant_new("(s)",BUS),G_VARIANT_TYPE("(u)"),G_DBUS_CALL_FLAGS_NONE,2000,nullptr,nullptr);
+  uint32_t pid=0;
+  if (r) {g_variant_get(r,"(u)",&pid); g_variant_unref(r);}
+  return pid;
+}
+// false: it belongs to this desktop, or that cannot be told. of: the desktop it is from, may be ""
+bool portal_foreign(uint32_t pid,std::string& of) {
+  const char* here=std::getenv("XDG_CURRENT_DESKTOP");
+  if (!pid||!here||!*here) return false;
+  std::ifstream f("/proc/"+std::to_string(pid)+"/environ",std::ios::binary);
+  if (!f) return false;
+  std::string one;
+  bool any=false;
+  of.clear();
+  while (std::getline(f,one,'\0')) {
+    any=true;
+    if (one.rfind("XDG_CURRENT_DESKTOP=",0)==0) of=one.substr(20);
+  }
+  if (!any) return false;
+  auto parts=[](std::string s) {
+    std::vector<std::string> v;
+    std::transform(s.begin(),s.end(),s.begin(),[](unsigned char c){return (char)std::tolower(c);});
+    for (size_t a=0;a<=s.size();) {
+      const size_t b=std::min(s.find(':',a),s.size());
+      if (b>a) v.push_back(s.substr(a,b-a));
+      a=b+1;
+    }
+    return v;
+  };
+  const auto mine=parts(here);
+  for (const auto& p:parts(of)) if (std::find(mine.begin(),mine.end(),p)!=mine.end()) return false;
+  return true;
+}
+std::string wrong_portal;                    // the desktop it still belongs to, when it could not be put right; guarded by offer_mu
+std::mutex offer_mu;
+// with offer_mu. true: the portal is a new one now
+bool renew_portal() {
+  static int64_t last=-REFUSED_MS;
+  std::string of;
+  const uint32_t pid=portal_pid();
+  wrong_portal.clear();
+  if (!portal_foreign(pid,of)) return false;
+  if (of.empty()) of="another session";
+  wrong_portal=of;
+  if (now_ms()-last<REFUSED_MS) return false;               // another one like it: do not fight over it
+  last=now_ms();
+  std::fprintf(stderr,"[share] the desktop's screen sharing service is still the one of %s: starting it again\n",of.c_str());
+  GVariant* r=g_dbus_connection_call_sync(bus(),"org.freedesktop.systemd1","/org/freedesktop/systemd1","org.freedesktop.systemd1.Manager","RestartUnit",
+    g_variant_new("(ss)","xdg-desktop-portal.service","replace"),nullptr,G_DBUS_CALL_FLAGS_NONE,5000,nullptr,nullptr);
+  if (!r) return false;
+  g_variant_unref(r);
+  for (int i=0;i<60;i++) {
+    const uint32_t now=portal_pid();
+    if (now&&now!=pid) {
+      if (!portal_foreign(now,of)) wrong_portal.clear();
+      return true;
+    }
+    usleep(100000);
+  }
+  return false;
+}
 struct offer {uint32_t cast=0,desk=0,cursor=0;};    // versions; 0: not there
-const offer& offered() {
-  static const offer o=[]{
-    offer x;
-    if (prop(CAST,"AvailableSourceTypes")&1) {x.cast=std::max(1u,prop(CAST,"version")); x.cursor=prop(CAST,"AvailableCursorModes");}
-    if (!view_only&&x.cast&&(prop(DESK,"AvailableDeviceTypes")&3)==3) x.desk=std::max(1u,prop(DESK,"version"));
-    return x;
-  }();
-  return o;
+// what it can do is kept, "nothing" only for some seconds: it may be starting. fresh: look at it again
+offer offered(bool fresh=false) {
+  static offer o;
+  static int64_t next=0;
+  std::lock_guard<std::mutex> l(offer_mu);
+  if ((o.cast||now_ms()<next)&&!fresh) return o;
+  if (!renew_portal()&&o.cast) return o;
+  offer x;
+  if (prop(CAST,"AvailableSourceTypes")&1) {x.cast=std::max(1u,prop(CAST,"version")); x.cursor=prop(CAST,"AvailableCursorModes");}
+  if (!view_only&&x.cast&&(prop(DESK,"AvailableDeviceTypes")&3)==3) x.desk=std::max(1u,prop(DESK,"version"));
+  next=now_ms()+5000;
+  return o=x;
+}
+// "" or the reason that helps more than what the portal says
+std::string portal_trouble() {
+  std::lock_guard<std::mutex> l(offer_mu);
+  if (wrong_portal.empty()) return "";
+  return "the desktop's screen sharing service is still the one of "+wrong_portal+": restart that computer, or run there: systemctl --user restart xdg-desktop-portal";
 }
 
 // ---- pipewire: one stream a monitor
@@ -360,14 +438,15 @@ private:
 
   bool session(GMainContext* ctx,pipe_link& pipe,std::string& why,bool& no) {
     closed_=false; broken_=false;
-    if (!bus()||!offered().cast) {why="this desktop has no screen sharing portal"; return false;}
-    const bool desk=offered().desk!=0;
+    const offer has=bus()?offered(true):offer{};
+    if (!has.cast) {why=portal_trouble(); if (why.empty()) why="this desktop has no screen sharing portal"; return false;}
+    const bool desk=has.desk!=0;
     const char* by=desk?DESK:CAST;
     auto failed=[&](const char* at,const answer& a) {
       if (a.come&&a.code==1) {no=true; why="the student did not allow it";}
       else if (!a.come&&end_) why="the agent is ending";
       else if (!a.come) {no=true; why="nobody answered on that computer";}
-      else why=std::string("the desktop refused to share the screen (")+at+")";
+      else {why=portal_trouble(); if (why.empty()) why=std::string("the desktop refused to share the screen (")+at+")";}
       if (a.all) g_variant_unref(a.all);
       return false;
     };
@@ -394,7 +473,7 @@ private:
     if (desk) {
       g_variant_builder_init(&o,G_VARIANT_TYPE_VARDICT);
       g_variant_builder_add(&o,"{sv}","types",g_variant_new_uint32(3));
-      if (offered().desk>=2) lasting(&o);
+      if (has.desk>=2) lasting(&o);
       a=ask(ctx,DESK,"SelectDevices",s.c_str(),false,&o,10000);
       if (!a.come||a.code) return failed("SelectDevices",a);
       g_variant_unref(a.all);
@@ -403,8 +482,8 @@ private:
     g_variant_builder_init(&o,G_VARIANT_TYPE_VARDICT);
     g_variant_builder_add(&o,"{sv}","types",g_variant_new_uint32(1));
     g_variant_builder_add(&o,"{sv}","multiple",g_variant_new_boolean(TRUE));
-    if (offered().cursor&2) g_variant_builder_add(&o,"{sv}","cursor_mode",g_variant_new_uint32(2));   // drawn into the picture
-    if (!desk&&offered().cast>=4) lasting(&o);
+    if (has.cursor&2) g_variant_builder_add(&o,"{sv}","cursor_mode",g_variant_new_uint32(2));   // drawn into the picture
+    if (!desk&&has.cast>=4) lasting(&o);
     a=ask(ctx,CAST,"SelectSources",s.c_str(),false,&o,10000);
     if (!a.come||a.code) return failed("SelectSources",a);
     g_variant_unref(a.all);

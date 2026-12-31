@@ -73,8 +73,15 @@ bool on_wayland() {
 bool grab_wayland(std::vector<uint8_t>& rgb,int& w,int& h) {
 #ifdef HAVE_PORTAL
   // grim works where the compositor has the protocol. gnome and kde do not
-  static const bool portal=[]{wayland_link l; return l.open()&&!l.version("zwlr_screencopy_manager_v1")&&share_offered();}();
-  if (portal) return share_grab(rgb,w,h);
+  static const bool portal=[]{wayland_link l; return l.open()&&!l.version("zwlr_screencopy_manager_v1");}();
+  if (portal) {
+    static bool said=false;
+    if (share_offered()) {said=false; return share_grab(rgb,w,h);}
+    if (!said) std::fprintf(stderr,"[stream] this desktop's screen sharing service (xdg-desktop-portal) offers no screens yet. on gnome it needs "
+      "xdg-desktop-portal-gnome, on kde xdg-desktop-portal-kde\n");
+    said=true;
+    return false;
+  }
 #endif
   static std::string ppm;
   static int64_t next_try=0;
