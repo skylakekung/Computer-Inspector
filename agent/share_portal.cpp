@@ -5,12 +5,14 @@
 #include "share_portal.hpp"
 #include "screens.hpp"
 #include "turn.hpp"
+#include "wayland_link.hpp"
 #include <algorithm>
 #include <atomic>
 #include <chrono>
 #include <condition_variable>
 #include <cstdio>
 #include <cstring>
+#include <deque>
 #include <fcntl.h>
 #include <fstream>
 #include <functional>
@@ -220,6 +222,8 @@ public:
     {std::lock_guard<std::mutex> l(mu_); end_=true;}
     cv_.notify_all();
     if (th_.joinable()) th_.join();
+    if (hand_.joinable()) hand_.join();
+    for (auto& e:todo_) g_variant_unref(e.args);
   }
   bool begin(bool teacher,int ms,std::string& why) {
     std::unique_lock<std::mutex> l(mu_);
@@ -255,24 +259,49 @@ public:
       cv_.wait_for(l,std::chrono::milliseconds(20));
     }
   }
-  // one call of the mouse or keyboard; nobody waits for the answer
+  // one call of the mouse or keyboard. the portal works on several calls at a time and may swap
+  // them, so that a key stays down: hand() sends the next one only when the last was answered
   void send(const char* method,const std::function<void(GVariantBuilder*)>& rest) {
-    std::string s;
-    {
-      std::lock_guard<std::mutex> l(mu_);
-      if (state_!=st::on||(devices_&3)!=3) return;
-      used_=now_ms();
-      s=session_;
-    }
+    std::lock_guard<std::mutex> l(mu_);
+    if (state_!=st::on||(devices_&3)!=3||end_) return;
+    used_=now_ms();
     GVariantBuilder b;
     g_variant_builder_init(&b,G_VARIANT_TYPE_TUPLE);
-    g_variant_builder_add(&b,"o",s.c_str());
+    g_variant_builder_add(&b,"o",session_.c_str());
     g_variant_builder_add_value(&b,g_variant_new_array(G_VARIANT_TYPE("{sv}"),nullptr,0));
     rest(&b);
-    g_dbus_connection_call(bus(),BUS,OBJ,DESK,method,g_variant_builder_end(&b),nullptr,G_DBUS_CALL_FLAGS_NONE,2000,nullptr,nullptr,nullptr);
+    GVariant* args=g_variant_ref_sink(g_variant_builder_end(&b));
+    const bool move=std::strcmp(method,"NotifyPointerMotionAbsolute")==0;
+    if (move&&!todo_.empty()&&todo_.back().move) {          // only where it ends up counts
+      g_variant_unref(todo_.back().args);
+      todo_.back().args=args;
+    } else todo_.push_back({method,args,move});
+    if (!hand_.joinable()) hand_=std::thread([this]{hand();});
+    cv_.notify_all();
   }
 
 private:
+  struct event {const char* method; GVariant* args; bool move;};
+  void hand() {
+    for (;;) {
+      event e;
+      {
+        std::unique_lock<std::mutex> l(mu_);
+        cv_.wait(l,[&]{return end_||!todo_.empty();});
+        if (end_) return;
+        e=todo_.front();
+        todo_.pop_front();
+      }
+      GError* bad=nullptr;
+      if (GVariant* r=g_dbus_connection_call_sync(bus(),BUS,OBJ,DESK,e.method,e.args,nullptr,G_DBUS_CALL_FLAGS_NONE,1000,nullptr,&bad)) g_variant_unref(r);
+      g_variant_unref(e.args);
+      if (bad) {
+        if (!told_) std::fprintf(stderr,"[share] %s: %s\n",e.method,bad->message);
+        told_=true;
+        g_error_free(bad);
+      }
+    }
+  }
   struct answer {bool come=false; uint32_t code=2; GVariant* all=nullptr;};
   void run() {
     GMainContext* ctx=g_main_context_new();
@@ -284,8 +313,13 @@ private:
       std::fprintf(stderr,"[share] the desktop shares this screen (%zu monitor(s)%s)\n",views_.size(),(devices_&3)==3?", mouse and keyboard":"");
       {std::lock_guard<std::mutex> l(mu_); state_=st::on;}
       cv_.notify_all();
+      wayland_link look;
+      const bool see=look.open();
       for (;;) {
         turn(ctx);
+        // the portal goes on with the size a monitor had at first and refuses places outside it. so
+        // begin again when one was turned, zoomed or moved: with the token nobody is asked
+        if (see&&(!look.pump()||moved(look))) break;
         std::unique_lock<std::mutex> l(mu_);
         if (closed_||broken_) why="the desktop stopped sharing the screen";    // not again at once
         if (end_||closed_||broken_||now_ms()-used_>IDLE_MS) break;
@@ -311,6 +345,12 @@ private:
       state_=st::off; why_=why; refused_=no; ended_=now_ms();
     }
     cv_.notify_all();
+  }
+  bool moved(const wayland_link& look) {
+    std::lock_guard<std::mutex> l(mu_);
+    for (const auto& m:look.screens()) for (const auto& v:views_)
+      if (m.id==v->id&&m.lw>0&&v->lw>0&&(m.lw!=v->lw||m.lh!=v->lh||m.x!=v->x||m.y!=v->y)) return true;
+    return false;
   }
   static void turn(GMainContext* c) {while (g_main_context_iteration(c,FALSE)) {}}
 
@@ -485,6 +525,9 @@ private:
   int64_t used_=0,ended_=0;
   share_views views_;
   uint32_t devices_=0;
+  std::deque<event> todo_;                   // for hand_
+  std::thread hand_;
+  bool told_=false;                          // hand_ only
   std::atomic<bool> end_{false},closed_{false},broken_{false};
   guint closed_sub_=0;                       // its thread only
 };

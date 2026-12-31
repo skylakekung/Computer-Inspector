@@ -2,7 +2,6 @@
 #include "feed.hpp"
 #include "input_linux.hpp"
 #include "share_portal.hpp"
-#include "wayland_link.hpp"
 #include <chrono>
 #include <cstring>
 #include <mutex>
@@ -57,15 +56,12 @@ private:
 
 class portal_input: public input_sink {
 public:
-  portal_input() {if (!l_.open()) dead_=true;}
-  bool ok() override {return !dead_&&l_.pump();}       // the sharing may end and begin again meanwhile
+  bool ok() override {return true;}          // the sharing may end and begin again meanwhile
   void move(int x,int y) override {
     const auto s=share_pick(share_get());
     if (!s) return;
     int w,h,lw,lh;
     {std::lock_guard<std::mutex> l(s->mu); w=s->w&~1; h=s->h&~1; lw=s->lw?s->lw:s->w; lh=s->lh?s->lh:s->h;}
-    // turned or zoomed since the sharing began: the size it has now
-    for (const auto& m:l_.screens()) if (m.id==s->id&&m.lw>0&&m.lh>0) {lw=m.lw; lh=m.lh;}
     if (w<2||h<2) return;
     // the middle of the pixel meant, in the desktop's own units
     const double px=(double)(((int64_t)x*(w-1)+32767)/65535)+0.5,py=(double)(((int64_t)y*(h-1)+32767)/65535)+0.5;
@@ -74,9 +70,6 @@ public:
   void button(int code,bool down) override {share_button(code,down);}
   void wheel(int dx,int dy) override {share_wheel(dx,dy);}
   void key(int code,bool down) override {share_key(code,down);}
-private:
-  wayland_link l_;                           // tells the monitors as they are now
-  bool dead_=false;
 };
 }
 
