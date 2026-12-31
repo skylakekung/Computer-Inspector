@@ -511,7 +511,7 @@ and at 125 % during a view); refusing, with `tests/portal_refuse_test.py` (a sta
 `tests/hyprland_turn_test.py`. GNOME 51 with the same `portal_real.py`, all but the lock; that a lock without GDM is refused with
 the reason, with `tests/gnome_lock_test.py`.
 
-- [ ] GNOME (with GDM), `tests/gnome_lock_test.py`: lock, unlock from the dashboard, the student signing in while locked, a screen the student had locked, a computer
+- [ ] GNOME (the lock: done 2026-12-31 on GNOME 51 with GDM, `tests/gnome_lock_test.py`): signing in with a real password, a computer
   that signs in by itself, and the full view while it is locked
 - [ ] KDE (the lock: done 2026-12-31 on Plasma 6.8 with `tests/gnome_lock_test.py`): signing in with a real password, the full view while locked
 - [ ] Refusing in KDE's and GNOME's own window; not answering; stopping the sharing from the desktop's own sign

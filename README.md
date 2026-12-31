@@ -631,7 +631,7 @@ that the agent keeps next to its key (`agent.key.screen`, readable only by its o
 - If remote control was not allowed in that window, the view opens but Control does not, and the dashboard says so. Take the
   permission back as below, then open the view again.
 - When a monitor is turned, zoomed or moved, the sharing begins again by itself. The view stops for a moment.
-- Tested on KDE Plasma 6.8 and GNOME 51 with one monitor. The lock on GNOME has not been tested yet.
+- Tested on KDE Plasma 6.8 and GNOME 51 with one monitor. The lock too, on GNOME with GDM.
 - To take it back: GNOME Settings > Apps, KDE System Settings > Application Permissions, or delete the token file.
 
 The agent must be built with PipeWire (`libpipewire`; Debian/Ubuntu: `libpipewire-0.3-dev libglib2.0-dev`, Fedora:
