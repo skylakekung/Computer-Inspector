@@ -198,6 +198,16 @@ if(NOT WIN32 AND NOT APPLE)
     message(WARNING "No full-resolution view or remote control: needs libavcodec, and either "
       "wayland-client + xkbcommon or the x11 libraries (README, \"Full-resolution view\")")
   endif()
+  # what this agent can do, for build-agent.sh
+  set(AGENT_PARTS ${AGENT_FULL_DEFS})
+  if(X11_FOUND)
+    list(APPEND AGENT_PARTS HAVE_X11)
+  endif()
+  if(GIO_FOUND)
+    list(APPEND AGENT_PARTS HAVE_GIO)
+  endif()
+  string(REPLACE ";" "\n" AGENT_PARTS "${AGENT_PARTS}")
+  file(WRITE ${CMAKE_BINARY_DIR}/agent-parts.txt "${AGENT_PARTS}\n")
 endif()
 # warning flags: GCC / Clang / MinGW use -Wall -Wextra, Visual Studio's cl.exe does not know them.
 # cl.exe also needs /utf-8 (the Thai strings are UTF-8) and NOMINMAX (windows.h defines
