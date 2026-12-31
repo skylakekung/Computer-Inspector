@@ -15,7 +15,10 @@ public:
     uint32_t id=0;
     std::string name;
     int x=0,y=0;                             // place on the desktop
-    int w=0,h=0;                             // pixels
+    int w=0,h=0;                             // pixels, as the student sees it (upright)
+    int turn=0;                              // how the monitor is turned, see turn.hpp
+    int raw_w=0,raw_h=0;                     // pixels of the monitor itself
+    void upright() {w=turn&1?raw_h:raw_w; h=turn&1?raw_w:raw_h;}
     bool gone=false;                         // unplugged or switched off
   };
   ~wayland_link();

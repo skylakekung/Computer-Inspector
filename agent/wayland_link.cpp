@@ -5,10 +5,15 @@ namespace {
 template<class... A> void nothing(void*,A...) {}
 void on_name(void* m,wl_output*,const char* name) {((wayland_link::monitor*)m)->name=name;}
 void on_mode(void* m,wl_output*,uint32_t flags,int32_t w,int32_t h,int32_t) {
-  if (flags&WL_OUTPUT_MODE_CURRENT) {((wayland_link::monitor*)m)->w=w; ((wayland_link::monitor*)m)->h=h;}
+  if (!(flags&WL_OUTPUT_MODE_CURRENT)) return;
+  auto* o=(wayland_link::monitor*)m;
+  o->raw_w=w; o->raw_h=h;
+  o->upright();
 }
-void on_place(void* m,wl_output*,int32_t x,int32_t y,int32_t,int32_t,int32_t,const char*,const char*,int32_t) {
-  ((wayland_link::monitor*)m)->x=x; ((wayland_link::monitor*)m)->y=y;
+void on_place(void* m,wl_output*,int32_t x,int32_t y,int32_t,int32_t,int32_t,const char*,const char*,int32_t turn) {
+  auto* o=(wayland_link::monitor*)m;
+  o->x=x; o->y=y; o->turn=turn&7;
+  o->upright();
 }
 const wl_output_listener OUTPUT={on_place,on_mode,nothing,nothing,
 #ifdef WL_OUTPUT_NAME_SINCE_VERSION

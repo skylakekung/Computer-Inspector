@@ -13,3 +13,4 @@ public:
 };
 std::unique_ptr<input_sink> make_wayland_input();   // nullptr: this session cannot do it
 std::unique_ptr<input_sink> make_x11_input();
+std::unique_ptr<input_sink> make_portal_input();    // gnome and kde

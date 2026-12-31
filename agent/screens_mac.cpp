@@ -1,5 +1,6 @@
 #include "screens.hpp"
 #include <CoreGraphics/CoreGraphics.h>
+#include <utility>
 
 std::vector<screen_info> list_screens() {
   std::vector<screen_info> v;
@@ -12,8 +13,9 @@ std::vector<screen_info> list_screens() {
     if (!m) continue;
     const CGRect r=CGDisplayBounds(id[i]);
     // real pixels: a retina screen has more of them than its "looks like" size
-    v.push_back({std::to_string(id[i]),(int)r.origin.x,(int)r.origin.y,(int)CGDisplayModeGetPixelWidth(m),
-      (int)CGDisplayModeGetPixelHeight(m),id[i]==CGMainDisplayID()});
+    int w=(int)CGDisplayModeGetPixelWidth(m),h=(int)CGDisplayModeGetPixelHeight(m);
+    if ((w>h)!=(r.size.width>r.size.height)&&w!=h) std::swap(w,h);     // a turned monitor: the mode may be the monitor's own
+    v.push_back({std::to_string(id[i]),(int)r.origin.x,(int)r.origin.y,w,h,id[i]==CGMainDisplayID()});
     CGDisplayModeRelease(m);
   }
   sort_screens(v);

@@ -14,7 +14,14 @@ std::set<int> keys,buttons;                  // held down by the teacher, in lin
 
 std::unique_ptr<input_sink> make_sink() {
 #ifdef HAVE_WAYLAND_FEED
-  if (on_wayland()) return make_wayland_input();
+  if (on_wayland()) {
+    if (auto s=make_wayland_input()) return s;
+#ifdef HAVE_PORTAL
+    return make_portal_input();
+#else
+    return nullptr;
+#endif
+  }
 #endif
 #ifdef HAVE_X11_FEED
   if (!on_wayland()) return make_x11_input();

@@ -37,3 +37,4 @@ public:
 };
 std::unique_ptr<screen_feed> make_wayland_feed();   // nullptr: this session cannot do it
 std::unique_ptr<screen_feed> make_x11_feed();
+std::unique_ptr<screen_feed> make_portal_feed();    // gnome and kde

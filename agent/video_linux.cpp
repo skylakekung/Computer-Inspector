@@ -1,4 +1,4 @@
-// full-resolution h.264 on linux: the picture comes from the wayland or x11 session (feed_*.cpp),
+// full-resolution h.264 on linux: the picture comes from the wayland session, the desktop portal or the x11 session (feed_*.cpp),
 // the encoder from the system's libavcodec (x264, else openh264), on the cpu
 #include "video.hpp"
 #include "feed.hpp"
@@ -21,7 +21,14 @@ const AVCodec* find_encoder() {
 }
 std::unique_ptr<screen_feed> make_feed() {
 #ifdef HAVE_WAYLAND_FEED
-  if (on_wayland()) return make_wayland_feed();     // xwayland's root window cannot be read
+  if (on_wayland()) {                        // xwayland's root window cannot be read
+    if (auto f=make_wayland_feed()) return f;
+#ifdef HAVE_PORTAL
+    return make_portal_feed();
+#else
+    return nullptr;
+#endif
+  }
 #endif
 #ifdef HAVE_X11_FEED
   if (!on_wayland()) return make_x11_feed();

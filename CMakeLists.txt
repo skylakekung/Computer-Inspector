@@ -146,7 +146,8 @@ if(NOT WIN32 AND NOT APPLE)
     pkg_check_modules(PANGO  IMPORTED_TARGET pangocairo)   # the teacher's words on the lock
   endif()
   if(PKG_CONFIG_FOUND)
-    pkg_check_modules(GIO    IMPORTED_TARGET gio-2.0)      # the icon in the tray
+    pkg_check_modules(GIO    IMPORTED_TARGET gio-2.0)      # the icon in the tray, gnome's lock, the portal
+    pkg_check_modules(PW     IMPORTED_TARGET libpipewire-0.3 gio-unix-2.0)      # the screen on gnome and kde
   endif()
   if(NOT GIO_FOUND)
     message(WARNING "gio not found (Debian/Ubuntu: libglib2.0-dev): no \"Ask the teacher\" icon in the tray")
@@ -158,6 +159,13 @@ if(NOT WIN32 AND NOT APPLE)
     list(APPEND AGENT_FULL_INPUT agent/input_wayland.cpp)
     list(APPEND AGENT_FULL_LIBS PkgConfig::WLC)
     list(APPEND AGENT_FULL_DEFS HAVE_WAYLAND_FEED)
+    if(GIO_FOUND AND PW_FOUND)
+      list(APPEND AGENT_FULL agent/share_portal.cpp agent/feed_portal.cpp)
+      list(APPEND AGENT_FULL_LIBS PkgConfig::PW)
+      list(APPEND AGENT_FULL_DEFS HAVE_PORTAL)
+    else()
+      message(WARNING "libpipewire-0.3 or gio not found (Debian/Ubuntu: libpipewire-0.3-dev libglib2.0-dev): Wayland sessions of GNOME and KDE cannot be viewed")
+    endif()
     set(WL_GEN ${CMAKE_BINARY_DIR}/protocols)
     file(MAKE_DIRECTORY ${WL_GEN})
     foreach(p wlr-screencopy-unstable-v1 wlr-virtual-pointer-unstable-v1 virtual-keyboard-unstable-v1 ext-session-lock-v1 wlr-layer-shell-unstable-v1)
