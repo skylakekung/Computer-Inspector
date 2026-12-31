@@ -1,7 +1,8 @@
 // the screen of a wayland session through wlr-screencopy (hyprland, sway and others; gnome and
-// kde do not have it). the compositor answers only when something changed, so a still screen
+// kde do not have it: feed_portal.cpp). the compositor answers only when something changed, so a still screen
 // costs nothing. a thread of its own waits for it
 #include "feed.hpp"
+#include "turn.hpp"
 #include "wayland_link.hpp"
 #include "wlr-screencopy-unstable-v1-client-protocol.h"
 #include <atomic>
@@ -27,11 +28,12 @@ order order_of(uint32_t f) {
   }
   return order::none;
 }
-// one line to bgrx
-void to_bgrx(order o,const uint8_t* from,uint8_t* to,int w) {
-  for (int x=0;x<w;x++,from+=4,to+=4) {
+// one line to bgrx. step: bytes from one pixel to the next, more than 4 on a turned monitor
+void to_bgrx(order o,const uint8_t* from,ptrdiff_t step,uint8_t* to,int w) {
+  for (int x=0;x<w;x++,to+=4) {
     uint32_t v;
-    std::memcpy(&v,from,4);
+    std::memcpy(&v,from+x*step,4);
+    if (o==order::bgrx) {v|=0xFF000000u; std::memcpy(to,&v,4); continue;}
     uint8_t lo=o==order::rgbx?(uint8_t)v:(uint8_t)(v>>2);
     uint8_t mid=o==order::rgbx?(uint8_t)(v>>8):(uint8_t)(v>>12);
     uint8_t hi=o==order::rgbx?(uint8_t)(v>>16):(uint8_t)(v>>22);
@@ -64,15 +66,17 @@ public:
   got take(canvas& c,crew& k) override {
     std::unique_lock<std::mutex> l(mu_);
     if (!full_) return broken_?got::unavailable:got::same;
-    const bool all=c.size(w_,h_);
+    const int W=turn_swaps(turn_)?h_:w_,H=turn_swaps(turn_)?w_:h_;     // upright
+    const bool all=c.size(W,H),plain=!turn_&&ord_==order::bgrx;
     std::mutex m;
     k.lines(0,c.h,[&](int a,int b) {
-      std::vector<uint8_t> tmp(ord_==order::bgrx?0:(size_t)c.w*4);
+      std::vector<uint8_t> tmp(plain?0:(size_t)c.w*4);
       const size_t n=(size_t)c.w*4;
       int lo=c.h,hi=0;
       for (int y=a;y<b;y++) {
-        const uint8_t* from=mem_+(size_t)(flip_?h_-1-y:y)*stride_;
-        if (ord_!=order::bgrx) {to_bgrx(ord_,from,tmp.data(),c.w); from=tmp.data();}
+        const turn_line t=turn_at(turn_,W,H,y);
+        const uint8_t* from=mem_+(size_t)(flip_?h_-1-t.y:t.y)*stride_+(size_t)t.x*4;
+        if (!plain) {to_bgrx(ord_,from,(flip_?-t.dy:t.dy)*(ptrdiff_t)stride_+t.dx*4,tmp.data(),c.w); from=tmp.data();}
         uint8_t* to=&c.px[(size_t)y*n];
         if (!all&&std::memcmp(to,from,n)==0) continue;
         std::memcpy(to,from,n);
@@ -160,7 +164,8 @@ private:
     const auto* out=l.pick();
     if (!mgr||!shm) return fail("this compositor has no wlr-screencopy");
     if (!out) return fail("no monitor");
-    const int mw=out->w,mh=out->h;
+    const int mw=out->w,mh=out->h,mt=out->turn;
+    const bool hypr=l.version("hyprland_toplevel_export_manager_v1")||l.version("hyprland_global_shortcuts_manager_v1");
     const uint32_t ver=zwlr_screencopy_manager_v1_get_version(mgr);
     wl_buffer* buf=nullptr;
     frame have;                              // what buf was made for
@@ -185,14 +190,16 @@ private:
         }
         if (!pump(l.dpy)) return fail("the wayland session ended");
         if (out->gone) return fail("the monitor was switched off");
-        // another resolution: some compositors never answer the old request
-        if (out->w!=mw||out->h!=mh) return;
+        // another resolution, or turned: some compositors never answer the old request
+        if (out->w!=mw||out->h!=mh||out->turn!=mt) return;
       }
       zwlr_screencopy_frame_v1_destroy(fr);
       if (f.failed) return fail("the compositor refused the picture");
       first=false;
       std::unique_lock<std::mutex> g(mu_);
       ord_=order_of(f.fmt); flip_=(f.flags&1)!=0;
+      // sway and others give the picture as the monitor gets it, hyprland gives it upright already
+      turn_=(turn_swaps(mt)?mw!=mh&&(int)f.w==mw&&(int)f.h==mh:hypr)?0:mt;
       full_=true; broken_=false; why_.clear();
       cv_.notify_all();
       cv_.wait(g,[&]{return !full_||end_;});
@@ -209,7 +216,7 @@ private:
   order ord_=order::bgrx;
   uint8_t* mem_=nullptr;
   size_t size_=0,stride_=0;
-  int w_=0,h_=0;
+  int w_=0,h_=0,turn_=0;                     // as the compositor gives it, and how that is turned
 };
 }
 

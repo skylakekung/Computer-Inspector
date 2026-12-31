@@ -1,19 +1,24 @@
 // the cover on linux (agent --lock-window, see lock_posix.cpp).
 // wayland: ext-session-lock, the same protocol real screen lockers use, so the compositor
-// itself gives the mouse and keyboard to nobody else. hyprland, sway and others have it,
-// gnome and kde do not. x11: one window over everything that holds the mouse and keyboard.
+// itself gives the mouse and keyboard to nobody else. hyprland, sway and others have it.
+// gnome does not: there its own lock screen is used, and shown again whenever the student
+// signs in. kde has neither. x11: one window over everything that holds the mouse and keyboard.
 // in both the cover is all that can be seen of the screen, for the teacher too
 #include "lock.hpp"
 #include "screen_wayland.hpp"
 #include <cerrno>
 #include <csignal>
 #include <cstdio>
+#include <cstdlib>
 #include <cstring>
 #include <map>
 #include <poll.h>
 #include <string>
 #include <unistd.h>
 #include <vector>
+#ifdef HAVE_GIO
+#include <gio/gio.h>
+#endif
 #ifdef HAVE_PANGO
 #include <pango/pangocairo.h>
 #endif
@@ -49,7 +54,7 @@ public:
     mgr_=(ext_session_lock_manager_v1*)l_.bind(&ext_session_lock_manager_v1_interface,1);
     comp_=(wl_compositor*)l_.bind(&wl_compositor_interface,4);
     shm_=(wl_shm*)l_.bind(&wl_shm_interface,1);
-    if (!mgr_) {answer("no this desktop does not let programs lock it (hyprland and sway do, gnome and kde do not)"); return 1;}
+    if (!mgr_) {answer("no this desktop does not let programs lock it (hyprland, sway and gnome do, kde does not)"); return 1;}
     if (!comp_||!shm_) {answer("no the wayland session is missing something"); return 1;}
     if (auto* s=(wl_seat*)l_.bind(&wl_seat_interface,1)) {
       static const wl_seat_listener SEAT={[](void* me,wl_seat* s,uint32_t caps) {
@@ -255,8 +260,79 @@ int x11_lock() {
 }
 #endif
 
+namespace {
+// also "ubuntu:GNOME". x11 sessions have the cover above
+bool on_gnome() {
+  const char* d=std::getenv("XDG_CURRENT_DESKTOP");
+  return on_wayland()&&d&&(":"+std::string(d)+":").find(":GNOME:")!=std::string::npos;
+}
+#ifdef HAVE_GIO
+// gnome's own lock screen. the student's password opens it, so it is looked at three times a
+// second and locked again. the teacher's words cannot be shown on it
+class gnome_lock {
+public:
+  int run() {
+    user_=g_bus_get_sync(G_BUS_TYPE_SESSION,nullptr,nullptr);
+    sys_=g_bus_get_sync(G_BUS_TYPE_SYSTEM,nullptr,nullptr);
+    for (auto* b:{user_,sys_}) if (b) g_dbus_connection_set_exit_on_close(b,FALSE);
+    if (!user_) {answer("no the gnome session does not answer"); return 1;}
+    // locked by the student already: ours to keep, but not to open afterwards
+    bool theirs=locked();
+    if (!theirs) lock();
+    for (int i=0;i<24&&!ended&&!locked();i++) usleep(100000);
+    if (!locked()) {answer("no gnome did not lock: its lock screen may be turned off on this computer"); unlock(); return 1;}
+    answer("ok");
+    while (!ended) {
+      pollfd f{0,POLLIN,0};
+      const int n=poll(&f,1,300);
+      if (n>0&&agent_gone(f.revents)) break;
+      if (!locked()) {theirs=false; lock();}
+    }
+    if (!theirs) unlock();
+    return 0;
+  }
+private:
+  static constexpr const char* LOGIN="org.freedesktop.login1";
+  static constexpr const char* MINE="/org/freedesktop/login1/session/auto";      // this user's session on the screen
+  void lock() {
+    // answers only when the lock screen has come down: do not wait
+    g_dbus_connection_call(user_,"org.gnome.ScreenSaver","/org/gnome/ScreenSaver","org.gnome.ScreenSaver","Lock",nullptr,nullptr,
+      G_DBUS_CALL_FLAGS_NONE,3000,nullptr,nullptr,nullptr);
+    g_dbus_connection_flush_sync(user_,nullptr,nullptr);
+  }
+  void unlock() {
+    if (sys_)
+      if (GVariant* r=g_dbus_connection_call_sync(sys_,LOGIN,MINE,"org.freedesktop.login1.Session","Unlock",nullptr,nullptr,
+          G_DBUS_CALL_FLAGS_NONE,1500,nullptr,nullptr)) g_variant_unref(r);
+    for (int i=0;i<10;i++) {if (!locked()) return; usleep(100000);}
+    if (GVariant* r=g_dbus_connection_call_sync(user_,"org.gnome.ScreenSaver","/org/gnome/ScreenSaver","org.gnome.ScreenSaver","SetActive",
+        g_variant_new("(b)",FALSE),nullptr,G_DBUS_CALL_FLAGS_NONE,1500,nullptr,nullptr)) g_variant_unref(r);
+  }
+  // LockedHint is set by gnome. without logind: the cover is down, which it also is on an idle screen
+  bool locked() {
+    if (sys_)
+      if (GVariant* r=g_dbus_connection_call_sync(sys_,LOGIN,MINE,"org.freedesktop.DBus.Properties","Get",
+          g_variant_new("(ss)","org.freedesktop.login1.Session","LockedHint"),G_VARIANT_TYPE("(v)"),G_DBUS_CALL_FLAGS_NONE,1000,nullptr,nullptr)) {
+        GVariant* v=nullptr;
+        g_variant_get(r,"(v)",&v);
+        const bool on=v&&g_variant_is_of_type(v,G_VARIANT_TYPE_BOOLEAN)&&g_variant_get_boolean(v);
+        if (v) g_variant_unref(v);
+        g_variant_unref(r);
+        return on;
+      }
+    gboolean on=FALSE;
+    if (GVariant* r=g_dbus_connection_call_sync(user_,"org.gnome.ScreenSaver","/org/gnome/ScreenSaver","org.gnome.ScreenSaver","GetActive",nullptr,
+        G_VARIANT_TYPE("(b)"),G_DBUS_CALL_FLAGS_NONE,1000,nullptr,nullptr)) {g_variant_get(r,"(b)",&on); g_variant_unref(r);}
+    return on;
+  }
+  GDBusConnection* user_=nullptr;
+  GDBusConnection* sys_=nullptr;
+};
+#endif
+}
+
 #ifdef HAVE_PANGO
-bool lock_has_text() {return true;}
+bool lock_has_text() {return !on_gnome();}
 bool lock_text(const std::string& text,int w,int h,int size,uint8_t* a) {
   cairo_surface_t* s=cairo_image_surface_create(CAIRO_FORMAT_A8,w,h);
   cairo_t* c=cairo_create(s);
@@ -291,7 +367,12 @@ int lock_main(const std::string& text) {
   // ending it politely still unlocks properly
   for (int s:{SIGTERM,SIGINT,SIGHUP}) std::signal(s,[](int){ended=1;});
   std::signal(SIGPIPE,SIG_IGN);
-  if (on_wayland()) {
+  if (on_gnome()) {
+#ifdef HAVE_GIO
+    static gnome_lock g;
+    return g.run();
+#endif
+  } else if (on_wayland()) {
 #ifdef HAVE_WAYLAND_FEED
     static way_lock w;
     return w.run();

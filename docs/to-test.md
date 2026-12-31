@@ -500,3 +500,18 @@ Done (2026-12-27): macOS, with made-up helpers, and the helper's part with real 
 - [ ] Windows: it has not been compiled there yet. winget, `.msi`, `.exe` and removing, with the helper as a service
 - [ ] Linux: `tests/software_test.py` as root in a namespace (made-up pacman), and a real package
 - [ ] macOS: a real `.pkg`
+
+## GNOME and KDE on Wayland, and turned monitors
+
+Done (2026-12-31) on Arch with one monitor: KDE Plasma 6.8 with `tests/portal_real.py` (the question once and not again after a
+restart, small picture, screenshot, full view, mouse, wheel, 60 quick keys, 30 quick clicks; the screen turned right, left, upside down
+and at 125 % during a view); refusing, with `tests/portal_refuse_test.py` (a stand-in portal); a turned monitor on Hyprland 0.57 with
+`tests/hyprland_turn_test.py`.
+
+- [ ] GNOME: all of it. `tests/portal_real.py` turns the screen with `kscreen-doctor`, so without `--turn` there
+- [ ] GNOME (with GDM): lock, unlock from the dashboard, the student signing in while locked, a screen the student had locked, a computer
+  that signs in by itself, and the full view while it is locked
+- [ ] Refusing in KDE's and GNOME's own window; not answering; stopping the sharing from the desktop's own sign
+- [ ] Two monitors, with different zoom levels, and only one of them chosen
+- [ ] Turned monitors on Sway, X11, Windows and macOS
+- [ ] The agent starting by itself at sign-in: whether it counts as the same program for the remembered answer

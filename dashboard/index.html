@@ -1976,7 +1976,9 @@
     hdStat: s => `${s.w}×${s.h} · ${s.fps} fps · ${(s.kbps / 1000).toFixed(1)} Mbit/s · ความหน่วง ${s.delay} ms`,
     hdEnd: { 4401: "เซสชันหมดอายุแล้ว กรุณาเข้าสู่ระบบอีกครั้ง", 4404: "ไม่พบเครื่องนี้", 4409: "มีผู้ใช้อื่นกำลังรับชมเครื่องนี้แบบเต็มความละเอียดอยู่", 4410: "เครื่องนี้ขาดการเชื่อมต่อ", 4429: "มีการรับชมแบบเต็มความละเอียดครบจำนวนแล้ว กรุณาลองใหม่ภายหลัง" },
     hdLost: "ขาดการเชื่อมต่อ กรุณาปิดแล้วเปิดใหม่อีกครั้ง", hdRefused: "เครื่องนี้ไม่อนุญาตให้รับชมหน้าจอ (--no-view / --no-remote)",
-    hdFailed: w => `เครื่องนี้ไม่สามารถส่งภาพได้${w ? `: ${w}` : ""}`, hdNoCodec: "เบราว์เซอร์นี้ไม่รองรับวิดีโอรูปแบบดังกล่าว กรุณาใช้ Chrome, Edge, Firefox หรือ Safari รุ่นใหม่",
+    hdFailed: w => `เครื่องนี้ไม่สามารถส่งภาพได้${w ? `: ${w}` : ""}`,
+    hdAsk: "เครื่องนี้กำลังขออนุญาตแสดงหน้าจอ กรุณาให้นักเรียนเลือกจอภาพทั้งหมดแล้วกดอนุญาตบนเครื่องนั้น จากนั้นเปิดหน้านี้อีกครั้ง",
+    hdNotAll: "นักเรียนไม่ได้อนุญาตให้แสดงหน้าจอนี้ กรุณาเปิดหน้านี้อีกครั้งเพื่อขออนุญาตใหม่", hdNoCodec: "เบราว์เซอร์นี้ไม่รองรับวิดีโอรูปแบบดังกล่าว กรุณาใช้ Chrome, Edge, Firefox หรือ Safari รุ่นใหม่",
     msgBtn: "ส่งข้อความ", msgTitle: n => `ส่งข้อความถึง ${n}`, msgLabel: "ข้อความ",
     msgHint: "ข้อความจะแสดงเป็นหน้าต่างบนเครื่องของนักเรียนจนกว่าจะปิด (ไม่เกิน 500 ตัวอักษร) และระบบจะบันทึกไว้ในประวัติ",
     msgSend: "ส่ง", msgEmpty: "กรุณาระบุข้อความก่อนส่ง", msgDone: x => `ส่งข้อความถึง ${x.n} เรียบร้อยแล้ว`,
@@ -2040,7 +2042,9 @@
     hdStat: s => `${s.w}×${s.h} · ${s.fps} fps · ${(s.kbps / 1000).toFixed(1)} Mbit/s · delay ${s.delay} ms`,
     hdEnd: { 4401: "Your session has expired. Please log in again.", 4404: "Unknown computer", 4409: "Another user is already viewing this computer in full resolution", 4410: "The computer disconnected", 4429: "The maximum number of full-resolution views has been reached. Please try again later" },
     hdLost: "The connection was lost. Please close this window and open it again.", hdRefused: "This computer does not permit viewing (--no-view / --no-remote)",
-    hdFailed: w => `This computer cannot send its screen${w ? `: ${w}` : ""}`, hdNoCodec: "This browser does not support this video format. Please use a recent version of Chrome, Edge, Firefox or Safari.",
+    hdFailed: w => `This computer cannot send its screen${w ? `: ${w}` : ""}`,
+    hdAsk: "This computer is asking for permission to share its screen. Please have the student select every monitor and allow it there, then open this view again.",
+    hdNotAll: "The student did not allow this screen to be shown. Please open this view again to ask once more.", hdNoCodec: "This browser does not support this video format. Please use a recent version of Chrome, Edge, Firefox or Safari.",
     msgBtn: "Message", msgTitle: n => `Message to ${n}`, msgLabel: "Message",
     msgHint: "The message is shown in a window on the student's computer until it is closed (500 characters at most), and is recorded.",
     msgSend: "Send", msgEmpty: "Please enter a message", msgDone: x => `Message sent to ${x.n}`,
@@ -4283,7 +4287,7 @@
       }
       else if (m.state === "draw") { inkGone(s); s.ink = false; s.note = t().inkNo(m.why || ""); $("rstat").textContent = s.note; inkShow(); }
       else if (m.state === "refused") hdFail(s, t().hdRefused);
-      else if (m.state === "failed") hdFail(s, t().hdFailed(m.why || ""));
+      else if (m.state === "failed") hdFail(s, /^the student has been asked/.test(m.why) ? t().hdAsk : /^(the student did not allow|nobody answered on that)/.test(m.why) ? t().hdNotAll : t().hdFailed(m.why || ""));
     };
     ws.onclose = e => { if (rv === s && !s.dead) hdFail(s, t().hdEnd[e.code] || t().hdLost); };
   }

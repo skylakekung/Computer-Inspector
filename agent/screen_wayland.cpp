@@ -1,6 +1,10 @@
 // screen capture on wayland: "grim -t ppm -" writes one raw picture to a pipe. started
 // directly (no shell) and nothing touches the disk
 #include "screen_wayland.hpp"
+#ifdef HAVE_PORTAL
+#include "share_portal.hpp"
+#include "wayland_link.hpp"
+#endif
 #include <cerrno>
 #include <chrono>
 #include <csignal>
@@ -67,6 +71,11 @@ bool on_wayland() {
 }
 
 bool grab_wayland(std::vector<uint8_t>& rgb,int& w,int& h) {
+#ifdef HAVE_PORTAL
+  // grim works where the compositor has the protocol. gnome and kde do not
+  static const bool portal=[]{wayland_link l; return l.open()&&!l.version("zwlr_screencopy_manager_v1")&&share_offered();}();
+  if (portal) return share_grab(rgb,w,h);
+#endif
   static std::string ppm;
   static int64_t next_try=0;
   static bool told=false;
@@ -80,7 +89,8 @@ bool grab_wayland(std::vector<uint8_t>& rgb,int& w,int& h) {
     if (!told) {
       told=true;
       std::fprintf(stderr,"[stream] cannot capture this wayland session: it needs the grim program and a "
-        "compositor that supports it (hyprland, sway, ...). on gnome or kde, log in to an x11 session\n");
+        "compositor that supports it (hyprland, sway, ...). on gnome and kde the agent must be built with "
+        "pipewire and gio, and xdg-desktop-portal must run (README, \"Linux\")\n");
     }
     return false;
   }

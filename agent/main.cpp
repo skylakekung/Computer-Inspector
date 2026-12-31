@@ -17,6 +17,9 @@
 #include "stream.hpp"
 #include "desk.hpp"
 #include "lock.hpp"
+#ifdef HAVE_PORTAL
+#include "share_portal.hpp"
+#endif
 #include "draw.hpp"
 #include "block.hpp"
 #include "launch.hpp"
@@ -216,6 +219,9 @@ int main(int argc, char *argv[]) {
   ws.setUrl(url);
   ws.setPingInterval(10);
   // live screen viewing: idle until the server sends {"type":"stream","on":true,...}
+#ifdef HAVE_PORTAL
+  share_setup(no_control,keyfile+".screen");   // gnome and kde: the student's answer is kept there
+#endif
   Streamer streamer(
     [&ws](const std::string&s){ ws.sendBinary(s); },
     [&ws]()->size_t{ return (size_t)ws.bufferedAmount(); },
