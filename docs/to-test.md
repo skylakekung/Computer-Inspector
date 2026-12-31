@@ -228,8 +228,8 @@ Websites: python.org opens and example.com does not in Edge, Chrome and Firefox 
 - [ ] Windows: the student account without administrator rights
 - [ ] Sway, and an X11 desktop
 - [ ] GNOME on Wayland: the dashboard says that it cannot hide windows
-- [ ] KDE on Wayland (done 2026-12-31 against a stand-in, `tests/kde_fake_test.py`): programs are minimized and come back, also when the
-  student opens them again, on other desktops, XWayland programs, dialogs, and after KWin was started again
+- [ ] KDE on Wayland: programs on other virtual desktops, and KWin started again (the rest done 2026-12-31 on Plasma 6.8 with
+  `tests/kde_focus_test.py`; the restart only against a stand-in, `tests/kde_fake_test.py`)
 - [ ] A whole lesson with a real list (Word and Google Classroom): which other websites does it need?
 - [ ] The guard as a service: focus mode starts and ends in an open browser within about 10 seconds
 - [ ] The network goes away during focus mode: everything comes back after 5 minutes
@@ -513,7 +513,7 @@ the reason, with `tests/gnome_lock_test.py`.
 
 - [ ] GNOME (with GDM), `tests/gnome_lock_test.py`: lock, unlock from the dashboard, the student signing in while locked, a screen the student had locked, a computer
   that signs in by itself, and the full view while it is locked
-- [ ] KDE, `tests/gnome_lock_test.py` too (done against a stand-in): the same as for GNOME
+- [ ] KDE (the lock: done 2026-12-31 on Plasma 6.8 with `tests/gnome_lock_test.py`): signing in with a real password, the full view while locked
 - [ ] Refusing in KDE's and GNOME's own window; not answering; stopping the sharing from the desktop's own sign
 - [ ] Two monitors, with different zoom levels, and only one of them chosen
 - [ ] Turned monitors on Sway, X11, Windows and macOS

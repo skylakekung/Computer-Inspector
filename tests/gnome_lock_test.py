@@ -15,7 +15,7 @@ def agent():
         "--no-autostart", "--no-web-setup"], stdout=open(L.tmp + "/a.log", "a"), stderr=subprocess.STDOUT, stdin=subprocess.DEVNULL); L.procs.append(p); return p
 def order(a, **m): r = L.call("/control", {"id": "PC", "action": a, **m}); print("      ", a, r[0], json.dumps(r[1])[:200]); return r
 try:
-    P = agent(); L.check("the agent joins", until(lambda: L.machine("PC"), 15)); time.sleep(1); L.check("open at first", not hint())
+    P = agent(); L.check("the agent joins", until(lambda: L.machine("PC"), 15)); sh("loginctl", "unlock-session", SES); time.sleep(1); L.check("open at first", not hint())
     if not gdm:
         r = order("lock"); L.check("refused, and GDM is named", r[0] != 200 and "GDM" in json.dumps(r[1]), r); time.sleep(2); L.check("not shown as locked", not (L.machine("PC") or {}).get("locked")); L.check("the agent still runs", P.poll() is None)
     else:

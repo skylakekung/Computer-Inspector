@@ -56,8 +56,8 @@ Roles: **T** teacher, **S** IT staff, **A** administrator. Systems: Windows, Lin
 | Screenshots | full-size pictures of one computer, the selected ones or all; saved as files with name and time; the students can be told | Computers: details, or the bar for a group | T S A | all |
 | Assignments | students submit files with their name; who has submitted and who has not, deadline, late marks, reminders, all files in one zip named by computer and student | Class activities | T S A | all |
 | Polls | a question with answers counted live | Class activities | T S A | all |
-| The lock | covers the screen and stops mouse and keyboard, with a message | Computers | T S A | Windows, Linux (X11, Hyprland, Sway; GNOME and KDE with their own lock screen, without the message, not tested yet), macOS |
-| Focus mode | for a while only the chosen programs and websites can be used | Class activities | T S A | Windows, Linux, macOS |
+| The lock | covers the screen and stops mouse and keyboard, with a message | Computers | T S A | Windows, Linux (X11, Hyprland, Sway; GNOME and KDE with their own lock screen, without the message; GNOME not tested yet), macOS |
+| Focus mode | for a while only the chosen programs and websites can be used | Class activities | T S A | Windows, Linux (on GNOME websites only), macOS |
 | Sending files | to one computer, a group or all, into a chosen folder | Computers | T S A | all |
 | Bookmarks | programs, websites and commands set once and run with one click | Computers | A sets them, T S A run them | all |
 
