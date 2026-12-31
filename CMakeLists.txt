@@ -168,7 +168,7 @@ if(NOT WIN32 AND NOT APPLE)
     endif()
     set(WL_GEN ${CMAKE_BINARY_DIR}/protocols)
     file(MAKE_DIRECTORY ${WL_GEN})
-    foreach(p wlr-screencopy-unstable-v1 wlr-virtual-pointer-unstable-v1 virtual-keyboard-unstable-v1 ext-session-lock-v1 wlr-layer-shell-unstable-v1)
+    foreach(p wlr-screencopy-unstable-v1 wlr-virtual-pointer-unstable-v1 virtual-keyboard-unstable-v1 ext-session-lock-v1 wlr-layer-shell-unstable-v1 xdg-output-unstable-v1)
       set(xml ${CMAKE_SOURCE_DIR}/protocols/${p}.xml)
       add_custom_command(OUTPUT ${WL_GEN}/${p}.c ${WL_GEN}/${p}-client-protocol.h
         COMMAND ${WAYLAND_SCANNER} client-header ${xml} ${WL_GEN}/${p}-client-protocol.h

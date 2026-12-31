@@ -6,6 +6,7 @@ struct screen_info {
   std::string id;                            // stays the same while it is connected
   int x=0,y=0,w=0,h=0;                       // place on the desktop; w and h in pixels
   bool main=false;
+  int lw=0,lh=0;                             // size after the zoom level; 0: not known (linux only)
 };
 // left to right, then top to bottom. empty: cannot tell. (screens_win, _mac, _linux; video_stub)
 std::vector<screen_info> list_screens();

@@ -9,8 +9,9 @@
 // one session serves the small pictures, the full view and the mouse and keyboard, and it ends
 // by itself a minute after the last use. linux only, built with HAVE_PORTAL
 struct share_view {                          // one monitor
+  std::string id;                            // in screens.hpp; "" if it could not be told
   uint32_t node=0;
-  int x=0,y=0,lw=0,lh=0;                     // place and size on the desktop, after the zoom level
+  int x=0,y=0,lw=0,lh=0;                     // place and size after the zoom level, when the sharing began
   std::mutex mu;                             // guards the rest
   std::vector<uint8_t> px;                   // bgrx, upright
   int w=0,h=0;

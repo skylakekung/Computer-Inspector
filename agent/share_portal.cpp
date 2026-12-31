@@ -391,6 +391,8 @@ private:
       g_variant_unref(list);
     }
     g_variant_unref(a.all);
+    const auto now=list_screens();           // the place can change later, the name does not
+    for (auto& one:v) for (const auto& s:now) if (s.x==one->x&&s.y==one->y) one->id=s.id;
     if (v.empty()) {why="the student shared no monitor"; no=true; return false;}
     // 5: the pictures
     GUnixFDList* fds=nullptr;
@@ -500,7 +502,7 @@ std::shared_ptr<share_view> share_pick(const share_views& v) {
   if (v.size()==1) return v[0];
   const auto all=list_screens();
   const screen_info* p=pick_screen(all);
-  for (const auto& s:v) if (p&&s->x==p->x&&s->y==p->y) return s;
+  for (const auto& s:v) if (p&&s->id==p->id) return s;
   return nullptr;                            // the student did not share that one
 }
 
@@ -509,24 +511,31 @@ bool share_grab(std::vector<uint8_t>& rgb,int& w,int& h) {
   if (!share().begin(false,3000,why)) return false;
   const share_views v=share().views();
   if (v.empty()) return false;
-  // one monitor in its own pixels, several as they lie on the desktop
+  // one monitor in its own pixels, several as they lie on the desktop now
+  struct spot {int x,y,w,h;};
+  std::vector<spot> at;
+  const auto all=v.size()>1?list_screens():std::vector<screen_info>{};
   int x0=0,y0=0,x1=0,y1=0;
   for (size_t i=0;i<v.size();i++) {
     share_view& s=*v[i];
     if (!share().picture(s,3000)) return false;
     std::lock_guard<std::mutex> l(s.mu);
-    const int lw=v.size()==1||!s.lw?s.w:s.lw,lh=v.size()==1||!s.lh?s.h:s.lh,x=v.size()==1?0:s.x,y=v.size()==1?0:s.y;
-    if (!i) {x0=x; y0=y; x1=x+lw; y1=y+lh;}
-    x0=std::min(x0,x); y0=std::min(y0,y); x1=std::max(x1,x+lw); y1=std::max(y1,y+lh);
+    spot k{0,0,s.w,s.h};
+    if (v.size()>1) {
+      k={s.x,s.y,s.lw?s.lw:s.w,s.lh?s.lh:s.h};
+      for (const auto& m:all) if (m.id==s.id&&m.lw>0&&m.lh>0) k={m.x,m.y,m.lw,m.lh};
+    }
+    at.push_back(k);
+    if (!i) {x0=k.x; y0=k.y; x1=k.x+k.w; y1=k.y+k.h;}
+    x0=std::min(x0,k.x); y0=std::min(y0,k.y); x1=std::max(x1,k.x+k.w); y1=std::max(y1,k.y+k.h);
   }
   w=x1-x0; h=y1-y0;
   if (w<1||h<1||w>32768||h>32768) return false;
   rgb.assign((size_t)w*h*3,0);
-  for (const auto& p:v) {
-    share_view& s=*p;
+  for (size_t n=0;n<v.size();n++) {
+    share_view& s=*v[n];
     std::lock_guard<std::mutex> l(s.mu);
-    const int lw=v.size()==1||!s.lw?s.w:s.lw,lh=v.size()==1||!s.lh?s.h:s.lh,x=v.size()==1?0:s.x-x0,y=v.size()==1?0:s.y-y0;
-    if (x<0||y<0||x+lw>w||y+lh>h) return false;                 // changed its size just now
+    const int lw=at[n].w,lh=at[n].h,x=at[n].x-x0,y=at[n].y-y0;
     for (int j=0;j<lh;j++) {
       const uint8_t* row=&s.px[(size_t)((int64_t)j*s.h/lh)*s.w*4];
       uint8_t* to=&rgb[((size_t)(y+j)*w+x)*3];

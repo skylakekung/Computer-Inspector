@@ -60,7 +60,7 @@ public:
     auto* shell=(zwlr_layer_shell_v1*)l_.bind(&zwlr_layer_shell_v1_interface,3);
     if (!shell) {answer("no this desktop does not let programs draw over it (hyprland, sway and kde do, gnome does not)"); return 1;}
     if (!comp_||!shm_) {answer("no the wayland session is missing something"); return 1;}
-    for (const auto& m:l_.monitors()) if (!m->gone&&m->x==want.x&&m->y==want.y&&m->w==want.w&&m->h==want.h) mon_=m.get();
+    for (const auto& m:l_.monitors()) if (!m->gone&&(m->lw?m->lx:m->x)==want.x&&(m->lw?m->ly:m->y)==want.y&&m->w==want.w&&m->h==want.h) mon_=m.get();
     if (!mon_) {answer("no that monitor is gone"); return 1;}
     surf_=wl_compositor_create_surface(comp_);
     wl_region* none=wl_compositor_create_region(comp_);
