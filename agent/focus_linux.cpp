@@ -1,7 +1,10 @@
 // focus mode on linux. there is no common way to put a window away: hyprland and sway take
-// commands on a socket and get the windows on a hidden workspace, x11 desktops minimize them
+// commands on a socket and get the windows on a hidden workspace, x11 desktops minimize them, and so does a script in kde
 #include "focus.hpp"
 #include "json.hpp"
+#ifdef HAVE_GIO
+#include "focus_kwin.hpp"
+#endif
 #include <cstdlib>
 #include <cstring>
 #include <sys/socket.h>
@@ -117,7 +120,7 @@ std::vector<fwin> x11_windows() {
   return v;
 }
 #endif
-enum kind {none,hyprland,swaywm,xorg};
+enum kind {none,hyprland,swaywm,xorg,plasma};
 kind which() {
   static const kind k=[]{
     if (!hypr_path().empty()&&!hypr("j/version").empty()) return hyprland;
@@ -125,12 +128,15 @@ kind which() {
 #ifdef HAVE_X11_FEED
     if (env("WAYLAND_DISPLAY").empty()&&x11()) return xorg;
 #endif
+#ifdef HAVE_GIO
+    if (!env("WAYLAND_DISPLAY").empty()&&kwin_here()) return plasma;
+#endif
     return none;
   }();
   return k;
 }
 }
-std::string focus_cannot() {return which()==none?"this desktop does not let programs hide windows (Hyprland, Sway and X11 do, GNOME and KDE on Wayland do not)":"";}
+std::string focus_cannot() {return which()==none?"this desktop does not let programs hide windows (Hyprland, Sway, KDE and X11 do, GNOME on Wayland does not)":"";}
 std::vector<fwin> focus_windows() {
   from.clear();
   if (which()==hyprland) return hypr_windows(false);
@@ -138,6 +144,13 @@ std::vector<fwin> focus_windows() {
   if (which()==swaywm) sway_walk(sway(4,""),"",v);
 #ifdef HAVE_X11_FEED
   if (which()==xorg) v=x11_windows();
+#endif
+#ifdef HAVE_GIO
+  if (which()==plasma) for (const auto&w:kwin_windows()) {
+    const size_t n=v.size();
+    add(v,w.id,w.pid,w.cls);
+    if (v.size()>n&&!w.app.empty()&&w.app!=w.cls) v.back().p.also.push_back(w.app);
+  }
 #endif
   return v;
 }
@@ -147,6 +160,9 @@ void focus_hide(const fwin&w) {
   if (which()==swaywm) {home[w.id]=from[w.id]; sway(0,"[con_id="+w.id+"] move scratchpad");}
 #ifdef HAVE_X11_FEED
   if (which()==xorg) {XIconifyWindow(x11(),std::stoul(w.id),DefaultScreen(x11())); XFlush(x11());}
+#endif
+#ifdef HAVE_GIO
+  if (which()==plasma) kwin_minimize(w.id,true);
 #endif
 }
 void focus_show(const fwin&w) {
@@ -158,6 +174,9 @@ void focus_show(const fwin&w) {
   }
 #ifdef HAVE_X11_FEED
   if (which()==xorg) {XMapWindow(x11(),std::stoul(w.id)); XFlush(x11());}
+#endif
+#ifdef HAVE_GIO
+  if (which()==plasma) kwin_minimize(w.id,false);
 #endif
 }
 void focus_left() {

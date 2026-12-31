@@ -1,4 +1,4 @@
-"""The classroom lock on a real GNOME session: locks this screen several times and opens it again.
+"""The classroom lock on a real GNOME or KDE session: locks this screen several times and opens it again.
 systemd-run --user --pipe --wait -q -p WorkingDirectory=$PWD python3 tests/gnome_lock_test.py   (not from ssh directly: logind would mean the ssh session)
 Without GDM it only checks that the refusal says so."""
 import json, os, signal, subprocess, sys, time
@@ -6,8 +6,9 @@ sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 from lab import Lab, until, BUILD
 sh = lambda *a: subprocess.run(a, capture_output=True, text=True, timeout=10).stdout.strip()
 SES = next(x for x in sh("loginctl", "show-user", str(os.getuid()), "-p", "Display", "--value").split()); print("session", SES, sh("loginctl", "show-session", SES, "-p", "Desktop", "-p", "Service").split())
-hint = lambda: sh("loginctl", "show-session", SES, "-p", "LockedHint", "--value") == "yes"
-gdm = "true" in sh("busctl", "--system", "call", "org.freedesktop.DBus", "/org/freedesktop/DBus", "org.freedesktop.DBus", "NameHasOwner", "s", "org.gnome.DisplayManager")
+KDE = "KDE" in os.environ.get("XDG_CURRENT_DESKTOP", "")
+hint = lambda: "true" in sh("busctl", "--user", "call", "org.freedesktop.ScreenSaver", "/ScreenSaver", "org.freedesktop.ScreenSaver", "GetActive") if KDE else sh("loginctl", "show-session", SES, "-p", "LockedHint", "--value") == "yes"
+gdm = KDE or "true" in sh("busctl", "--system", "call", "org.freedesktop.DBus", "/org/freedesktop/DBus", "org.freedesktop.DBus", "NameHasOwner", "s", "org.gnome.DisplayManager")
 L = Lab("glock"); open(L.tmp + "/join", "w").write(json.dumps({"join_key": L.join}))
 def agent():
     p = subprocess.Popen([os.path.join(BUILD, "agent"), "--host", "127.0.0.1", "--port", str(L.port), "--pin", L.pin, "--join-key-file", L.tmp + "/join", "--id", "PC", "--key-file", L.tmp + "/agent.key",

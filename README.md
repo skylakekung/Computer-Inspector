@@ -760,7 +760,8 @@ A game that takes the whole screen for itself (exclusive full screen) may cover 
 |---|---|---|
 | Windows | a window on top of every monitor; low-level hooks swallow everything but the teacher's input | Ctrl+Alt+Del and Win+L belong to Windows. From Ctrl+Alt+Del a student can sign out or, unless the school turned it off, end the agent in Task Manager |
 | macOS | a window over every display and an event tap. Needs **Accessibility** for the app that runs the agent, like Control | the power button |
-| Linux, Wayland | `ext-session-lock`, the protocol real screen lockers use. Hyprland and Sway have it; KDE does not, and the dashboard says so | switching to a text console (Ctrl+Alt+F3), which asks for a password |
+| Linux, Wayland | `ext-session-lock`, the protocol real screen lockers use. Hyprland and Sway have it | switching to a text console (Ctrl+Alt+F3), which asks for a password |
+| Linux, Wayland on KDE | KDE's own lock screen, as on GNOME below: without the teacher's message, and locked again after the student signs in. Not tested on a real KDE yet | the same |
 | Linux, Wayland on GNOME | GNOME's own lock screen. It cannot show the teacher's message. The student's password opens it, and the agent locks it again within about a second | the moment until it is locked again; the same text console. Without GDM as the sign-in screen, or with the lock screen turned off, GNOME cannot lock: the dashboard says so |
 | Linux, X11 | one window over everything that holds the mouse and keyboard | the same |
 
@@ -1638,7 +1639,8 @@ the next exam.
 | macOS | hidden, as with Cmd+H | |
 | Linux: Hyprland, Sway | moved to a hidden workspace | |
 | Linux: X11 | minimized | needs a window manager that keeps `_NET_CLIENT_LIST` (nearly all) |
-| Linux: GNOME, KDE on Wayland | not possible | the dashboard says so; websites still work |
+| Linux: KDE on Wayland | minimized, by a script that the agent gives to KWin while focus mode is on | needs GLib when the agent is built. Not tested on a real KDE yet |
+| Linux: GNOME on Wayland | not possible | the dashboard says so; websites still work |
 
 The dashboard uses `POST /focus`, `/focus/run` and `/focus/delete`; all roles may. `python3 tests/focus_test.py` tests the server's part on
 macOS and Linux (`CI_PORT=8280` beside a running server), `tests/webfilter_test.py` the websites.
