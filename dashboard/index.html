@@ -1971,7 +1971,7 @@
     prevNo: "เครื่องนี้ไม่อนุญาตให้รับชมหน้าจอ (--no-view)",
     hdScr: "เลือกหน้าจอ", hdScrN: (n, s) => `หน้าจอ ${n}${s.w ? ` · ${s.w}×${s.h}` : ""}${s.main ? " · หน้าจอหลัก" : ""} (Ctrl+Alt+${n})`,
     hdFull: "เต็มจอ", hdCtl: "ควบคุม", hdCtlOff: "หยุดการควบคุม", hdWin: "ปุ่ม Windows",
-    hdCtlHint: "เมาส์และแป้นพิมพ์ของท่านกำลังควบคุมเครื่องนี้ กด Ctrl+Alt+Shift พร้อมกันเพื่อหยุดการควบคุม", hdCtlNo: "เครื่องนี้ไม่อนุญาตให้ควบคุมจากระยะไกล (--no-control)", hdCtlPerm: "macOS บนเครื่องนี้ยังไม่อนุญาตให้ควบคุม: กรุณาเปิดใช้งานที่ System Settings > Privacy & Security > Accessibility แล้วลองอีกครั้ง", hdWait: "กำลังเชื่อมต่อ...",
+    hdCtlHint: "เมาส์และแป้นพิมพ์ของท่านกำลังควบคุมเครื่องนี้ กด Ctrl+Alt+Shift พร้อมกันเพื่อหยุดการควบคุม", hdCtlView: "นักเรียนอนุญาตให้ดูหน้าจอเท่านั้น: กรุณายกเลิกสิทธิ์การแชร์หน้าจอในการตั้งค่าของเครื่องนั้น แล้วเปิดดูอีกครั้งและเลือกอนุญาตการควบคุมจากระยะไกล", hdCtlNo: "เครื่องนี้ไม่อนุญาตให้ควบคุมจากระยะไกล (--no-control)", hdCtlPerm: "macOS บนเครื่องนี้ยังไม่อนุญาตให้ควบคุม: กรุณาเปิดใช้งานที่ System Settings > Privacy & Security > Accessibility แล้วลองอีกครั้ง", hdWait: "กำลังเชื่อมต่อ...",
     hdPaused: "ไม่สามารถอ่านหน้าจอได้ในขณะนี้ (เครื่องถูกล็อก หรือ Windows กำลังขอสิทธิผู้ดูแลระบบ) ภาพจะกลับมาแสดงโดยอัตโนมัติ",
     hdStat: s => `${s.w}×${s.h} · ${s.fps} fps · ${(s.kbps / 1000).toFixed(1)} Mbit/s · ความหน่วง ${s.delay} ms`,
     hdEnd: { 4401: "เซสชันหมดอายุแล้ว กรุณาเข้าสู่ระบบอีกครั้ง", 4404: "ไม่พบเครื่องนี้", 4409: "มีผู้ใช้อื่นกำลังรับชมเครื่องนี้แบบเต็มความละเอียดอยู่", 4410: "เครื่องนี้ขาดการเชื่อมต่อ", 4429: "มีการรับชมแบบเต็มความละเอียดครบจำนวนแล้ว กรุณาลองใหม่ภายหลัง" },
@@ -2037,7 +2037,7 @@
     prevNo: "This computer does not permit viewing (--no-view)",
     hdScr: "Choose a screen", hdScrN: (n, s) => `Screen ${n}${s.w ? ` · ${s.w}×${s.h}` : ""}${s.main ? " · main" : ""} (Ctrl+Alt+${n})`,
     hdFull: "Full screen", hdCtl: "Control", hdCtlOff: "Stop control", hdWin: "Windows key",
-    hdCtlHint: "Your mouse and keyboard are controlling this computer. Press Ctrl+Alt+Shift together to stop", hdCtlNo: "This computer does not permit control (--no-control)", hdCtlPerm: "macOS on that computer has not permitted control yet: please enable it under System Settings > Privacy & Security > Accessibility, then try again", hdWait: "Connecting...",
+    hdCtlHint: "Your mouse and keyboard are controlling this computer. Press Ctrl+Alt+Shift together to stop", hdCtlView: "Only viewing was permitted on that computer: please remove the screen sharing permission in its settings, then open the view again and allow remote control", hdCtlNo: "This computer does not permit control (--no-control)", hdCtlPerm: "macOS on that computer has not permitted control yet: please enable it under System Settings > Privacy & Security > Accessibility, then try again", hdWait: "Connecting...",
     hdPaused: "The screen cannot be read at present (locked, or Windows is requesting an administrator). The picture will return automatically.",
     hdStat: s => `${s.w}×${s.h} · ${s.fps} fps · ${(s.kbps / 1000).toFixed(1)} Mbit/s · delay ${s.delay} ms`,
     hdEnd: { 4401: "Your session has expired. Please log in again.", 4404: "Unknown computer", 4409: "Another user is already viewing this computer in full resolution", 4410: "The computer disconnected", 4429: "The maximum number of full-resolution views has been reached. Please try again later" },
@@ -4281,7 +4281,7 @@
       else if (m.state === "paused") { s.paused = true; hdMsg(t().hdPaused); }
       else if (m.state === "control") {
         s.ctl = m.on === true;
-        s.note = !s.ctl && m.why ? (m.why === "permission" ? t().hdCtlPerm : t().hdCtlNo) : "";
+        s.note = !s.ctl && m.why ? (m.why === "permission" ? t().hdCtlPerm : m.why === "view only" ? t().hdCtlView : t().hdCtlNo) : "";
         if (s.ctl) s.ink = false;
         hdCtlShow(s); inkShow();
       }

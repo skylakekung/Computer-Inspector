@@ -3,6 +3,9 @@
 #include "input.hpp"
 #include "lock.hpp"
 #include "draw.hpp"
+#ifdef HAVE_PORTAL
+#include "share_portal.hpp"
+#endif
 #include "screens.hpp"
 #include "video.hpp"
 #include "common/remote_proto.hpp"
@@ -83,6 +86,15 @@ void Remote::input(const json& e) {
   else if (k=="k") input_key(v[0],v[1]!=0);
 }
 
+// gnome and kde: the student shared the screen without the mouse and keyboard
+static bool view_only() {
+#ifdef HAVE_PORTAL
+  return !share_get().empty()&&!share_input_on();
+#else
+  return false;
+#endif
+}
+
 // the teacher draws on this screen: the first line opens the window on the monitor being viewed
 void Remote::draw(const json& j) {
   if (!on_||no_input||!j.contains("op")||!j["op"].is_string()) return;
@@ -147,7 +159,7 @@ void Remote::handle(const std::string& type,const json& j) {
     else if (type=="remote_ctl") {
       if (!j.contains("on")||!j["on"].is_boolean()||!on_) return;
       const bool on=j["on"].get<bool>();
-      const char* no=!on?"":!can_control()?"unsupported":no_input?"no-control":!input_allowed()?"permission":"";
+      const char* no=!on?"":!can_control()?"unsupported":no_input?"no-control":!input_allowed()?"permission":view_only()?"view only":"";
       control(on&&!*no);
       json a={{"type","remote_state"},{"state","control"},{"on",ctl_.load()}};
       if (*no) a["why"]=no;
