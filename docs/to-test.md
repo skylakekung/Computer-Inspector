@@ -524,3 +524,9 @@ the reason, with `tests/gnome_lock_test.py`.
 Done 2026-12-31: a real build on Arch where everything was installed, and `tests/build_agent_test.py` with made-up package managers.
 
 - [ ] Installing the missing packages and building on a fresh Arch, Debian or Ubuntu, Fedora, and openSUSE
+
+## Switching desktops on Linux
+
+Done 2026-12-31 against a stand-in sharing service, `tests/portal_stale_test.py` in a GNOME session.
+
+- [ ] Signing out of KDE and into GNOME at once, and back: the screen can be seen without restarting anything by hand
