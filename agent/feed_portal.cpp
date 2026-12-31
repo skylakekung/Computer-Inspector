@@ -2,7 +2,9 @@
 #include "feed.hpp"
 #include "input_linux.hpp"
 #include "share_portal.hpp"
+#include <algorithm>
 #include <chrono>
+#include <cstdlib>
 #include <cstring>
 #include <mutex>
 #include <thread>
@@ -63,13 +65,21 @@ public:
     int w,h,lw,lh;
     {std::lock_guard<std::mutex> l(s->mu); w=s->w&~1; h=s->h&~1; lw=s->lw?s->lw:s->w; lh=s->lh?s->lh:s->h;}
     if (w<2||h<2) return;
-    // the middle of the pixel meant, in the desktop's own units
+    // the middle of the pixel meant. gnome counts in the picture's pixels, kde after the zoom level
     const double px=(double)(((int64_t)x*(w-1)+32767)/65535)+0.5,py=(double)(((int64_t)y*(h-1)+32767)/65535)+0.5;
-    share_move(s->node,px*lw/w,py*lh/h);
+    if (gnome_) {
+      // but the portal refuses places beyond the size after the zoom level: go the rest from the last one it takes
+      const double ax=std::min(px,lw-1.0),ay=std::min(py,lh-1.0);
+      share_move(s->node,ax,ay);
+      if (ax<px||ay<py) share_nudge((px-ax)*lw/w,(py-ay)*lh/h);
+    } else share_move(s->node,px*lw/w,py*lh/h);
   }
   void button(int code,bool down) override {share_button(code,down);}
   void wheel(int dx,int dy) override {share_wheel(dx,dy);}
   void key(int code,bool down) override {share_key(code,down);}
+
+private:
+  const bool gnome_=[]{const char* d=std::getenv("XDG_CURRENT_DESKTOP"); return d&&std::strstr(d,"GNOME");}();
 };
 }
 

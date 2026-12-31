@@ -276,6 +276,7 @@ public:
     sys_=g_bus_get_sync(G_BUS_TYPE_SYSTEM,nullptr,nullptr);
     for (auto* b:{user_,sys_}) if (b) g_dbus_connection_set_exit_on_close(b,FALSE);
     if (!user_) {answer("no the gnome session does not answer"); return 1;}
+    if (!lockable()) {answer("no gnome can only be locked when GDM is the sign-in screen of this computer"); return 1;}
     // locked by the student already: ours to keep, but not to open afterwards
     bool theirs=locked();
     if (!theirs) lock();
@@ -294,6 +295,14 @@ public:
 private:
   static constexpr const char* LOGIN="org.freedesktop.login1";
   static constexpr const char* MINE="/org/freedesktop/login1/session/auto";      // this user's session on the screen
+  // gnome looks for gdm itself and locks only when it is there
+  bool lockable() {
+    if (!sys_) return true;
+    gboolean on=TRUE;
+    if (GVariant* r=g_dbus_connection_call_sync(sys_,"org.freedesktop.DBus","/org/freedesktop/DBus","org.freedesktop.DBus","NameHasOwner",
+        g_variant_new("(s)","org.gnome.DisplayManager"),G_VARIANT_TYPE("(b)"),G_DBUS_CALL_FLAGS_NONE,1000,nullptr,nullptr)) {g_variant_get(r,"(b)",&on); g_variant_unref(r);}
+    return on;
+  }
   void lock() {
     // answers only when the lock screen has come down: do not wait
     g_dbus_connection_call(user_,"org.gnome.ScreenSaver","/org/gnome/ScreenSaver","org.gnome.ScreenSaver","Lock",nullptr,nullptr,

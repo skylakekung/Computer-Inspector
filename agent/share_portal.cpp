@@ -272,6 +272,10 @@ public:
     rest(&b);
     GVariant* args=g_variant_ref_sink(g_variant_builder_end(&b));
     const bool move=std::strcmp(method,"NotifyPointerMotionAbsolute")==0;
+    if (move&&!todo_.empty()&&std::strcmp(todo_.back().method,"NotifyPointerMotion")==0) {      // the rest of an earlier move
+      g_variant_unref(todo_.back().args);
+      todo_.pop_back();
+    }
     if (move&&!todo_.empty()&&todo_.back().move) {          // only where it ends up counts
       g_variant_unref(todo_.back().args);
       todo_.back().args=args;
@@ -595,6 +599,9 @@ void share_move(uint32_t node,double x,double y) {
   share().send("NotifyPointerMotionAbsolute",[=](GVariantBuilder* b) {
     g_variant_builder_add(b,"u",node); g_variant_builder_add(b,"d",x); g_variant_builder_add(b,"d",y);
   });
+}
+void share_nudge(double dx,double dy) {
+  share().send("NotifyPointerMotion",[=](GVariantBuilder* b) {g_variant_builder_add(b,"d",dx); g_variant_builder_add(b,"d",dy);});
 }
 void share_button(int code,bool down) {
   share().send("NotifyPointerButton",[=](GVariantBuilder* b) {g_variant_builder_add(b,"i",code); g_variant_builder_add(b,"u",down?1u:0u);});

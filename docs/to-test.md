@@ -506,10 +506,10 @@ Done (2026-12-27): macOS, with made-up helpers, and the helper's part with real 
 Done (2026-12-31) on Arch with one monitor: KDE Plasma 6.8 with `tests/portal_real.py` (the question once and not again after a
 restart, small picture, screenshot, full view, mouse, wheel, 60 quick keys, 30 quick clicks; the screen turned right, left, upside down
 and at 125 % during a view); refusing, with `tests/portal_refuse_test.py` (a stand-in portal); a turned monitor on Hyprland 0.57 with
-`tests/hyprland_turn_test.py`.
+`tests/hyprland_turn_test.py`. GNOME 51 with the same `portal_real.py`, all but the lock; that a lock without GDM is refused with
+the reason, with `tests/gnome_lock_test.py`.
 
-- [ ] GNOME: all of it. `tests/portal_real.py` turns the screen with `kscreen-doctor`, so without `--turn` there
-- [ ] GNOME (with GDM): lock, unlock from the dashboard, the student signing in while locked, a screen the student had locked, a computer
+- [ ] GNOME (with GDM), `tests/gnome_lock_test.py`: lock, unlock from the dashboard, the student signing in while locked, a screen the student had locked, a computer
   that signs in by itself, and the full view while it is locked
 - [ ] Refusing in KDE's and GNOME's own window; not answering; stopping the sharing from the desktop's own sign
 - [ ] Two monitors, with different zoom levels, and only one of them chosen
