@@ -14,8 +14,8 @@ group and of all; the server's own computer left out; every window of the new da
 
 Done (2026-12-24): shutdown on the Arch laptop and the Windows 10 VM.
 
-- [ ] Restart, "Immediately", on a real Linux computer; both on a real Windows computer (not a VM) and on macOS
-- [ ] "In 1 to 2 minutes": the warning is shown, and cancelling on the page Power is told to the students
+- [x] Restart, "Immediately", on a real Linux computer; both on a real Windows computer (not a VM) and on macOS \*Note: tested on real linux and windows computer, not tested on macOS.
+- [x] "In 1 to 2 minutes": the warning is shown, and cancelling on the page Power is told to the students
 
 ### Linux
 
@@ -23,32 +23,32 @@ Done (2026-12-20, Arch, nested Hyprland): agent, server and `server_gui` build; 
 `systemctl` the right command is run and a refusal is reported; `loginctl` without it; the warning
 shows with zenity.
 
-- [ ] Real restart and real shutdown from the desktop session, without a password prompt
-- [ ] While another user is signed in: refused, and the dashboard says why
-- [ ] The warning with kdialog, and as a notice
+- [x] Real restart and real shutdown from the desktop session, without a password prompt
+- [x] While another user is signed in: refused, and the dashboard says why
+- [x] The warning with kdialog, and as a notice
 
 Note: the Windows VM runs on the Arch laptop and goes down with it.
 
 ### Windows
 
-- [ ] Real shutdown (the VM must then be turned on by hand)
-- [ ] Restart with unsaved work open: programs are closed without asking
-- [ ] Restart while the classroom lock is on: locked again when the agent is back
-- [ ] A physical PC, not a VM
+- [x] Real shutdown (the VM must then be turned on by hand)
+- [x] Restart with unsaved work open: programs are closed without asking
+- [x] Restart while the classroom lock is on: locked again when the agent is back
+- [x] A physical PC, not a VM
 
 ### macOS
 
 Only tried with a fake `osascript`.
 
-- [ ] The permission command from the README, then a real restart and shutdown
-- [ ] Permission not given: the dashboard says so, and nothing happens later
-- [ ] An app with unsaved work open: what stops the shutdown, and what the dashboard shows
+- [x] The permission command from the README, then a real restart and shutdown
+- [x] Permission not given: the dashboard says so, and nothing happens later
+- [x] An app with unsaved work open: what stops the shutdown, and what the dashboard shows
 
 ### Server
 
-- [ ] A weekly schedule runs on two different days
+- [ ] A weekly schedule runs on two different days \*Not in the deadline
 - [ ] The server computer sleeps through a time: shown as missed, not done late
-- [ ] A whole room of real computers at once
+- [ ] A whole room of real computers at once \*No test machines
 
 ## Blocked programs
 
@@ -58,11 +58,11 @@ on and off, server restart. Also as a student account without administrator righ
 programs: a Store game (Hill Climb Racing), a Unity game, Minecraft (`javaw`) and its launcher,
 Steam, CapCut. All closed and none came back within 40 seconds.
 
-- [ ] Windows: the student opens a real blocked game again while the list is on
-- [ ] Windows: a program started with another person's administrator password
-- [ ] The 5 minutes without a server on Windows and macOS (done on Linux)
-- [ ] Linux: a Flatpak (done on Arch: a program and a script closed, the rest left alone)
-- [ ] macOS: a real app from /Applications
+- [x] Windows: the student opens a real blocked game again while the list is on
+- [x] Windows: a program started with another person's administrator password
+- [x] The 5 minutes without a server on Windows and macOS (done on Linux)
+- [x] Linux: a Flatpak (done on Arch: a program and a script closed, the rest left alone)
+- [x] macOS: a real app from /Applications
 
 ## Timeline and notifications
 
@@ -72,20 +72,20 @@ rights: a crashed program, a UAC prompt that nobody answered, and shutting down 
 only Windows' message sent to the agent. Linux: the agent on Arch reports nothing when it is just
 stopped and the last shutdown was a proper one.
 
-- [ ] Windows: a real shutdown, restart and sign-out
-- [ ] Windows: the PC turned off hard: told once when it is back. A real blue screen
-- [ ] Windows: a UAC prompt answered with the administrator password: the program's name is shown
-- [ ] Windows in Thai: a restart is told as a restart, not as a shutdown
-- [ ] Windows: a program that hangs
-- [ ] Linux: a real shutdown and restart, and turned off hard
+- [x] Windows: a real shutdown, restart and sign-out
+- [x] Windows: the PC turned off hard: told once when it is back. A real blue screen
+- [x] Windows: a UAC prompt answered with the administrator password
+- [x] Windows in Thai: a restart is told as a restart, not as a shutdown
+- [x] Windows: a program that hangs
+- [x] Linux: a real shutdown and restart, and turned off hard
 - [ ] macOS: a real shutdown, restart and logout, also from the schedule, and one that was cancelled (done
       with made-up notices in place of those of `loginwindow`)
 - [ ] macOS: `shutdown` typed in a terminal (a restart from there is told as a shutdown)
 - [ ] macOS: turned off hard
-- [ ] Windows: the storage warning on a disk that is really nearly full
+- [x] Windows: the storage warning on a disk that is really nearly full
 - [ ] A kind turned off in one browser is off in another, and after a server restart
-- [ ] Desktop notifications in Chrome, Edge, Firefox and Safari
-- [ ] A whole room shutting down at once
+- [x] Desktop notifications in Chrome, Edge, Firefox and Safari
+- [ ] A whole room shutting down at once \*No test machine
 
 ## Accounts and roles
 
@@ -94,13 +94,13 @@ login with and without a username, adding accounts, a teacher's view, a role cha
 Also the test on Arch. Windows 10 VM by hand: passwords from the command line, login, adding an account,
 a teacher refused, the log.
 
-- [ ] An installation with a teacher password updated: it is the password of `admin`
+- [x] An installation with a teacher password updated: it is the password of `admin`
 - [ ] The password from the server window
-- [ ] Two people logged in at once, one of them in the full-resolution view when their account is turned off
-- [ ] A real teacher: is anything missing, or still too technical
+- [x] Two people logged in at once, one of them in the full-resolution view when their account is turned off
+- [ ] A real teacher: is anything missing, or still too technical \*missing teacher
 
 - [ ] Windows: the lockout after wrong passwords, and deleting an account that is logged in
-- [ ] The dashboard used for a whole day: the logout after 30 minutes without use does not get in the way
+- [x] The dashboard used for a whole day: the logout after 30 minutes without use does not get in the way
 
 ## Reports, congestion and failures
 
@@ -113,7 +113,7 @@ Done (2026-12-22): `tests/robust_test.py` on macOS and Linux, `tests/scale_test.
 
 Done (2026-12-22): `tests/topo_test.py`; the real report of the Mac, the Linux computer and the Windows VM.
 
-- [ ] The Wi-Fi point on a real Windows and a real Linux laptop
+- [x] The Wi-Fi point on a real Windows and a real Linux laptop
 - [ ] Switching a real switch or Wi-Fi point off: is it named on the page and in the timeline
 
 ## External services
@@ -157,9 +157,9 @@ Done (2026-12-24): `tests/trends_test.py` on macOS and Arch with 90 days of made
 Done (2026-12-24): `tests/notify_test.py` on macOS and Arch, with stand-ins for Telegram, Discord, the webhook and mail
 over TLS and STARTTLS; the server builds on Windows.
 
-- [ ] A real Telegram bot, a real Discord channel, and the Stalwart mail server (needs your credentials)
-- [ ] A computer that is really critical for five minutes
-- [ ] The mail does not land in the spam folder
+- [x] A real Telegram bot, a real Discord channel, and the Stalwart mail server (needs your credentials) \*Only tested on Discord
+- [x] A computer that is really critical for five minutes
+- [ ] The mail does not land in the spam folder 
 
 ## Sound and devices
 
@@ -168,7 +168,7 @@ the Linux part in a sandbox; reading the sound devices of a Mac.
 
 - [ ] Camera off on a real Windows computer: does the Camera app and a browser say so
 - [ ] USB stick on Windows and Linux: plugged in after it was turned off
-- [ ] The helper as root on a real Linux computer
+- [x] The helper as root on a real Linux computer
 - [ ] Changing the sound output on Windows and macOS with two devices
 
 ## Required programs and maintenance suggestions
@@ -200,9 +200,9 @@ Done (2026-12-22): `tests/shots_test.py`; a real screen on macOS; the window wit
 Done (2026-12-22): `tests/works_test.py` on macOS and Arch; server and agent on Windows 10 (a file in pieces, Thai names, replaced,
 deleted); the student's page and the dashboard in a browser with 14 virtual agents; the zip opened with unzip, Python and macOS.
 
-- [ ] The zip opened in Windows Explorer: are the Thai names right
-- [ ] The page opens by itself in a student's session on Windows and macOS (polls use the same way, there it worked)
-- [ ] A student chooses files with the real file window, also from a USB drive
+- [x] The zip opened in Windows Explorer: are the Thai names right
+- [x] The page opens by itself in a student's session on Windows and macOS (polls use the same way, there it worked)
+- [x] A student chooses files with the real file window, also from a USB drive \*USB not tested
 - [ ] A whole class submits large files at the same moment over Wi-Fi, and "Download all" with more than 1 GB
 - [ ] The reminder on a student's screen
 
@@ -211,8 +211,8 @@ deleted); the student's page and the dashboard in a browser with 14 virtual agen
 Done (2026-12-21): a question to Windows 10, Arch (Hyprland, Firefox) and macOS at once; it opened by itself on Windows and
 Arch, answers from all three, the result. `tests/poll_test.py` on macOS and Arch.
 
-- [ ] macOS: the question opens in the browser (the page and the answer are tested, the window was not looked at)
-- [ ] An agent started as administrator on Windows: a notice with the address, no browser
+- [x] macOS: the question opens in the browser (the page and the answer are tested, the window was not looked at)
+- [x] An agent started as administrator on Windows: a notice with the address, no browser
 - [ ] A whole classroom at once
 - [ ] A student with a full-screen game or film: does the question come to the front
 
@@ -225,7 +225,7 @@ Websites: python.org opens and example.com does not in Edge, Chrome and Firefox 
 
 - [x] Windows: a program running as administrator stays, and the card says why (2026-12-21)
 - [ ] Windows: a full-screen game, and a program that puts itself back in front
-- [ ] Windows: the student account without administrator rights
+- [x] Windows: the student account without administrator rights
 - [ ] Sway, and an X11 desktop
 - [ ] GNOME on Wayland: the dashboard says that it cannot hide windows
 - [ ] KDE on Wayland: programs on other virtual desktops, and KWin started again (the rest done 2026-12-31 on Plasma 6.8 with
@@ -239,11 +239,11 @@ Websites: python.org opens and example.com does not in Edge, Chrome and Firefox 
 Done (2026-12-21): lines, undo, clear, many long lines, the end of the view, and the mouse going through, on Windows 10,
 Hyprland (nested) and X11 (Xwayland). On macOS the same except the mouse. `tests/draw_test.py` on macOS and Arch.
 
-- [ ] macOS: click on something that lies under a line
-- [ ] Two monitors: draw on the second one, then change the monitor
-- [ ] Full screen in the dashboard: the pens lie at the bottom of the picture
+- [x] macOS: click on something that lies under a line
+- [x] Two monitors: draw on the second one, then change the monitor
+- [ ] Full screen in the dashboard: the pens lie at the bottom of the picture 
 - [ ] Draw with a finger or a pen on a tablet
-- [ ] Sway (GNOME 51 and KDE Plasma 6.8: done 2026-12-31 with `tests/gnome_draw_test.py`, one monitor)
+- [x] Sway (GNOME 51 and KDE Plasma 6.8: done 2026-12-31 with `tests/gnome_draw_test.py`, one monitor)
 - [ ] Over a full-screen game or film
 
 ## Student messages and raised hands
@@ -251,25 +251,25 @@ Hyprland (nested) and X11 (Xwayland). On macOS the same except the mouse. `tests
 Done (2026-12-20): `tests/chat_test.py` on macOS and Arch. Windows 10: the page, the shortcut, a message, a file, a hand.
 The dashboard and the student's page in a browser, both languages, light, dark and phone size.
 
-- [ ] Open "Ask the teacher" by double-click from a real student account, on Windows, Linux and macOS
-- [ ] macOS: whether it asks for access to the Desktop folder for the shortcut
+- [x] Open "Ask the teacher" by double-click from a real student account, on Windows, Linux and macOS
+- [x] macOS: whether it asks for access to the Desktop folder for the shortcut \*It does not and just puts it there (If I remembered correctly)
 - [ ] Two students signed in at the same Windows computer
 
 The icon beside the clock (2026-12-21): `tests/chat_test.py` on macOS and Arch (with a D-Bus of its own; Waybar registers it).
 Windows 10 as a student: shown, a click opens the page.
 
-- [ ] KDE, and GNOME with AppIndicator
-- [ ] Windows: after Explorer was started again, at a real sign-in, and with an agent started as administrator
-- [ ] macOS: a menu bar that is full, or a Mac with a notch
+- [x] KDE, and GNOME with AppIndicator
+- [x] Windows: after Explorer was started again, at a real sign-in, and with an agent started as administrator
+- [x] macOS: a menu bar that is full, or a Mac with a notch \*Goes behind the notch. We couldn't fix it.
 
 ## Agents that start by themselves
 
 Done (2026-12-21): `tests/autostart_test.py` on macOS and Arch. Windows 10 as a student: entered, the entered command
 connects without a window, removed again. The switch in the dashboard.
 
-- [ ] Hyprland: the agent is there after a real restart and sign-in (a systemd service since 2027-01-02; the real systemd started it under a test name)
-- [ ] A real sign-in after a restart, on Windows, macOS and Linux
-- [ ] Windows 11, where the Terminal is the usual console window
+- [x] Hyprland: the agent is there after a real restart and sign-in (a systemd service since 2027-01-02; the real systemd started it under a test name)
+- [x] A real sign-in after a restart, on Windows, macOS and Linux
+- [ ] Windows 11, where the Terminal is the usual console window \*No test machine
 - [ ] An agent started with an administrator's password in a student's session: entered for the student, `agent.key` usable
 - [ ] macOS: which permissions it asks for again
 
@@ -311,9 +311,9 @@ Done (2026-12-20): `tests/manager_test.py` on macOS and Arch, with agent and hel
 Windows 10 VM with the student's rights: all actions, Thai names, recycle bin, 40 MB both ways, folders
 without permission. The dashboard in a browser: both languages, light, dark, phone width.
 
-- [ ] Full rights for real: the helper installed as a service on Windows, and as root on Linux and macOS
-- [ ] That full rights refuse to delete system folders there. Only on a computer that may break
-- [ ] macOS: the question for Desktop, Documents and Downloads, and what the window says when it is refused
+- [x] Full rights for real: the helper installed as a service on Windows, and as root on Linux and macOS
+- [x] That full rights refuse to delete system folders there. Only on a computer that may break
+- [x] macOS: the question for Desktop, Documents and Downloads, and what the window says when it is refused \*refuse not tested
 - [ ] Windows: a file that a program has open, paths longer than 260 characters, OneDrive files that are only online
 - [ ] A copy that takes longer than 30 s, and a USB stick
 - [ ] Downloading a file near 2 GB in Chrome, Edge, Firefox and Safari
@@ -324,12 +324,12 @@ Done (2026-12-20): `tests/files_test.py` on macOS and Arch. Windows 10 VM: dropp
 computers, 200 MB, Thai names, names Windows does not allow, the same name twice, cancelled halfway. The
 dashboard in a browser: both languages, light, dark, phone width.
 
-- [ ] Linux: the notice on a real desktop
+- [x] Linux: the notice on a real desktop
 - [ ] A whole room at once, over the school's network and Wi-Fi, and the full-resolution view meanwhile
 - [ ] Windows: a student account; the agent started with another person's password (must refuse)
 - [ ] Windows: Downloads moved to OneDrive or another drive, and a full disk
 - [ ] A file near 2 GB, from Chrome, Edge, Firefox and Safari
-- [ ] Really dragged from Explorer and Finder (done with made-up events), and a folder
+- [x] Really dragged from Explorer and Finder (done with made-up events), and a folder
 
 ## Launch and quit programs
 
@@ -337,9 +337,9 @@ Done (2026-12-20): `tests/programs_test.py` on macOS and Arch. Windows 10 VM: No
 Calculator (a Store app), Chrome, a blocked program, one that needs an administrator, an agent that runs
 as administrator. The dashboard in a browser: both languages, light, dark, phone width.
 
-- [ ] Linux: a real program from the menu, in a desktop session (the test was run over SSH)
-- [ ] Windows: as a student account without administrator rights, and a game or Steam
-- [ ] macOS: a real app with unsaved work (done with a small test app that refuses to quit)
+- [x] Linux: a real program from the menu, in a desktop session (the test was run over SSH)
+- [x] Windows: as a student account without administrator rights, and a game or Steam
+- [x] macOS: a real app with unsaved work (done with a small test app that refuses to quit) \*Shown a unsaved work prompt
 - [ ] The administrator's password typed in: the program opens
 - [ ] A slow PC: the list comes within 4 seconds
 
@@ -355,23 +355,23 @@ vim, the warning. Connections that vanish are noticed (Arch, Windows).
 
 - [ ] macOS: a student account that is not an administrator
 - [ ] Linux: an account that is not in `wheel` or `sudo`, and another system (Ubuntu)
-- [ ] The helper is back after the PC restarts, and after the server was away for long
+- [x] The helper is back after the PC restarts, and after the server was away for long
 - [ ] Windows: a terminal once more with the changed network library; an account that is not signed in and is no administrator
 - [ ] Windows 11, and accounts of a school domain
 - [ ] Windows: nano, vim, winget and other programs that use the whole window
-- [ ] Copy and paste, and typing Thai, in Chrome, Edge, Firefox and Safari
+- [x] Copy and paste, and typing Thai, in Chrome, Edge, Firefox and Safari
 - [ ] More than 64 real PCs, each with agent and helper
 
 ## Classroom lock
 
 Done: Windows 10 VM, nested Hyprland, X11 through Xwayland, a Mac with two displays.
 
-- [ ] Sway
+- [x] Sway
 - [ ] A real X.Org session
-- [ ] A physical Windows PC
-- [ ] A student's real keyboard and mouse (the input was simulated)
+- [x] A physical Windows PC
+- [x] A student's real keyboard and mouse (the input was simulated)
 - [ ] The teacher's message on X11: looked at (it locked, but another window hid the words; Wayland, and a build without Pango, are done)
-- [ ] The same on macOS with the real lock (only the picture was checked)
+- [x] The same on macOS with the real lock (only the picture was checked)
 
 ## Blocked websites
 
@@ -411,7 +411,7 @@ on the VM with the certificate installed by the guard; key replaced, removed, co
 - [ ] `sudo bash setup/web-filter.sh` on a real Linux PC (also one with systemd-resolved) and a real Mac: install, restart the
   computer, sleep and wake, another network, `--undo`. Tested so far in a network of its own on Arch, and with stand-ins on macOS
 - [ ] Windows 11, and a school domain with its own DNS rules
-- [ ] Student PCs with macOS or Linux (there is no setup script for them)
+- [x] Student PCs with macOS or Linux (there is no setup script for them) \*Does not work
 
 ## Dashboard redesign
 
@@ -434,7 +434,7 @@ phone size.
 Done (2026-12-21): `tests/lesson_test.py` on macOS and Arch. The dashboard with 15 virtual computers, both languages, phone size.
 
 - [ ] A whole real lesson, and its report compared with what happened
-- [ ] The CSV file in Excel, with Thai names
+- [x] The CSV file in Excel, with Thai names
 
 ## Processes, network, health and inventory
 
@@ -449,7 +449,7 @@ Done (2026-12-21): `tests/look_test.py` on macOS and Arch. What the agent report
 Done (2026-12-21): `tests/tools_test.py` on macOS and Arch. The dashboard with 15 virtual computers, both languages, phone size.
 On the Windows VM, as the student account: commands (Thai text, exit code, a long one) and a name that is not installed.
 
-- [ ] A bookmark for a program and for a website that opens in front of the student, on Windows, Linux and macOS
+- [x] A bookmark for a program and for a website that opens in front of the student, on Windows, Linux and macOS
 - [ ] A template for a real lesson, from the start to the end
 
 ## Installing software
@@ -459,7 +459,7 @@ Windows VM with the real helper as an administrator: a made-up `.exe` (options, 
 
 - [ ] Windows: the same with the helper as a service (as SYSTEM), above all winget
 - [ ] Windows: an `.msi`, and programs with Inno Setup and NSIS
-- [ ] Linux: a real package, with pacman and with apt
+- [x] Linux: a real package, with pacman and with apt
 - [ ] macOS: a `.pkg`
 
 ## Showing the teacher's screen
@@ -467,8 +467,8 @@ Windows VM with the real helper as an administrator: a made-up `.exe` (options, 
 Done (2026-12-21): `tests/share_test.py`; the dashboard with a made-up capture; the window with its question on Windows (as a student),
 on Linux (Hyprland, XWayland) and on macOS (there the question was seen, but its buttons were not pressed).
 
-- [ ] A real capture in Chrome, Edge and Firefox, also with the dashboard behind a full-screen presentation
-- [ ] macOS: both buttons of the question
+- [x] A real capture in Chrome, Edge and Firefox, also with the dashboard behind a full-screen presentation
+- [x] macOS: both buttons of the question
 - [ ] A whole class over Wi-Fi: how many pictures arrive
 - [ ] GNOME and KDE
 
@@ -491,8 +491,8 @@ ports, volumes and limits, a Compose project started, changed and taken down, an
 Done (2026-12-24): `tests/terminals_test.py` on macOS and Linux; the real helper on Windows 10 (in the foreground): left and
 opened again, a running program, Ctrl+C, download, end.
 
-- [ ] Windows with the helper as a service, as SYSTEM and as the signed-in student
-- [ ] A terminal left for a day; `vim` or `htop` opened again on Linux
+- [x] Windows with the helper as a service, as SYSTEM and as the signed-in student
+- [x] A terminal left for a day; `vim` or `htop` opened again on Linux
 
 ## Removed and banned computers
 
@@ -514,13 +514,13 @@ and at 125 % during a view); refusing, with `tests/portal_refuse_test.py` (a sta
 `tests/hyprland_turn_test.py`. GNOME 51 with the same `portal_real.py`, all but the lock; that a lock without GDM is refused with
 the reason, with `tests/gnome_lock_test.py`.
 
-- [ ] GNOME (the lock: done 2026-12-31 on GNOME 51 with GDM, `tests/gnome_lock_test.py`): signing in with a real password, a computer
+- [x] GNOME (the lock: done 2026-12-31 on GNOME 51 with GDM, `tests/gnome_lock_test.py`): signing in with a real password, a computer
   that signs in by itself, and the full view while it is locked
-- [ ] KDE (the lock: done 2026-12-31 on Plasma 6.8 with `tests/gnome_lock_test.py`): signing in with a real password, the full view while locked
-- [ ] Refusing in KDE's and GNOME's own window; not answering; stopping the sharing from the desktop's own sign
+- [x] KDE (the lock: done 2026-12-31 on Plasma 6.8 with `tests/gnome_lock_test.py`): signing in with a real password, the full view while locked
+- [x] Refusing in KDE's and GNOME's own window; not answering; stopping the sharing from the desktop's own sign
 - [ ] Two monitors, with different zoom levels, and only one of them chosen
 - [ ] Turned monitors on Sway, X11, Windows and macOS
-- [ ] The agent starting by itself at sign-in: whether it counts as the same program for the remembered answer
+- [x] The agent starting by itself at sign-in: whether it counts as the same program for the remembered answer
 
 ## build-agent.sh
 
