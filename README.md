@@ -1746,7 +1746,8 @@ to the real DNS server.
    **guard**, see below. `-Undo` takes everything back. Students without administrator rights cannot
    change any of it.
 
-4. **Linux PCs and Macs**, once by hand (`setup/web-filter.sh`; DNS only, there is no guard for them):
+4. **Linux PCs and Macs**, once by hand (`setup/web-filter.sh`; DNS only, there is no guard for them). **PC setup** shows the
+   command with the server's address, and which of them have used the filter in the last hour:
 
    ```
    sudo bash setup/web-filter.sh --server 192.168.1.20
