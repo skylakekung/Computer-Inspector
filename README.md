@@ -363,6 +363,8 @@ open but not in front. The same kind from many computers at once is one pop-up.
 - The agent does this with the student's own rights and only while it runs and is connected.
 - A power cut cannot be told when it happens: the PC shows as offline, and the notification comes
   when its agent is back.
+- **On the teacher's desktop:** when the page is hidden, or another window is in front. Turning it on sends a test notification; when
+  none appears, allow notifications for the browser in the system settings. Support in Orion is incomplete according to its users.
 - **UAC:** Windows does not tell a student account which program asks. The notification says that a
   prompt is open; the timeline also has whether it was refused, or which program then ran as
   administrator.

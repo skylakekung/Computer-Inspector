@@ -2102,7 +2102,7 @@
     tlNone: "ไม่พบเหตุการณ์ที่ตรงกับเงื่อนไข", tlWait: "กำลังอ่านบันทึก...", tlFail: "ไม่สามารถอ่านบันทึกได้", tlSrv: "เซิร์ฟเวอร์",
     tlCats: { "": "ทุกเหตุการณ์", pc: "เหตุการณ์ของเครื่อง", block: "การจำกัดการเข้าถึง", control: "ข้อความ การล็อก และกำหนดเวลา", view: "การรับชมและควบคุมหน้าจอ", term: "เทอร์มินัลระยะไกล", login: "การเข้าสู่ระบบ", agent: "agent และคีย์", setup: "การตั้งค่าอื่น" },
     nTitle: "การแจ้งเตือน", nSet: "แจ้งเตือนเมื่อ", nHint: "มีผลกับผู้ใช้ทุกคนของแดชบอร์ดนี้ ไทม์ไลน์จะบันทึกทุกเหตุการณ์แม้ปิดการแจ้งเตือน", nNone: "ยังไม่มีการแจ้งเตือน", nBell: n => n ? `การแจ้งเตือนใหม่ ${n} รายการ` : "การแจ้งเตือน",
-    nDesk: "แสดงการแจ้งเตือนบนเดสก์ท็อปของเครื่องนี้ด้วย เมื่อหน้านี้ไม่ได้อยู่ด้านหน้า", nDeskNo: "เบราว์เซอร์นี้ไม่อนุญาตการแจ้งเตือนบนเดสก์ท็อป", nOpen: "เปิดไทม์ไลน์", nFail: "ไม่สามารถบันทึกข้อมูลได้", nMany: (n, s) => `${s} (${n} รายการ)`,
+    nDesk: "แสดงการแจ้งเตือนบนเดสก์ท็อปของเครื่องนี้ด้วย เมื่อหน้านี้ไม่ได้อยู่ด้านหน้า", nDeskNo: "เบราว์เซอร์นี้ไม่แสดงการแจ้งเตือนบนเดสก์ท็อป กรุณาอนุญาตในการตั้งค่าของเบราว์เซอร์และของระบบ หรือใช้เบราว์เซอร์อื่น", nDeskTest: "การแจ้งเตือนบนเดสก์ท็อปเปิดใช้งานแล้ว", nDeskSent: "ส่งการแจ้งเตือนทดสอบแล้ว หากไม่ปรากฏ กรุณาอนุญาตการแจ้งเตือนของเบราว์เซอร์นี้ในการตั้งค่าของระบบ หรือใช้เบราว์เซอร์อื่น", nOpen: "เปิดไทม์ไลน์", nFail: "ไม่สามารถบันทึกข้อมูลได้", nMany: (n, s) => `${s} (${n} รายการ)`,
     nKind: { off: "เครื่องปิดการทำงาน", restart: "เครื่องรีสตาร์ต", crash: "เครื่องดับผิดปกติหรือเกิดจอฟ้า", storage: "พื้นที่ดิสก์ใกล้เต็ม", uac: "Windows ขอสิทธิผู้ดูแลระบบ (UAC)", login: "ระบุรหัสผ่านแดชบอร์ดไม่ถูกต้อง", app: "โปรแกรมไม่ตอบสนองหรือหยุดทำงาน", offline: "เครื่องขาดการเชื่อมต่อ", many: "หลายเครื่องขาดการเชื่อมต่อพร้อมกัน", block: "มีการจำกัดการเข้าถึงโปรแกรมหรือเว็บไซต์" },
     evText: (k, p, w) => ({ off: `${p} กำลังปิดเครื่อง`, restart: `${p} กำลังรีสตาร์ต`, signout: `${p} ออกจากระบบ Windows`, on: `${p} กลับมาเชื่อมต่อแล้ว`, offline: `${p} ขาดการเชื่อมต่อ`,
       crash: /^blue screen/.test(w) ? `${p} เกิดจอฟ้า (${w.slice(12)}) และเริ่มทำงานใหม่แล้ว` : `${p} ดับโดยไม่ได้ปิดเครื่องตามขั้นตอนปกติ (ไฟฟ้าดับ เครื่องค้าง หรือมีการกดปุ่มเปิดปิด) และเริ่มทำงานใหม่แล้ว`,
@@ -2115,7 +2115,7 @@
     tlNone: "No events fit this choice", tlWait: "Reading the log...", tlFail: "The log could not be read", tlSrv: "server",
     tlCats: { "": "All events", pc: "What happened on computers", block: "Access restrictions", control: "Messages, locks and schedules", view: "Viewing and control", term: "Remote terminal", login: "Logins", agent: "Agents and keys", setup: "Other settings" },
     nTitle: "Notifications", nSet: "Notify about", nHint: "For everyone who uses this dashboard. The timeline has every event, also the ones turned off here.", nNone: "No notifications yet", nBell: n => n ? `Notifications, ${n} new` : "Notifications",
-    nDesk: "Also on this computer's desktop, while this page is not in front", nDeskNo: "This browser does not allow desktop notifications", nOpen: "Open the timeline", nFail: "Could not save", nMany: (n, s) => `${s} (${n} times)`,
+    nDesk: "Also on this computer's desktop, while this page is not in front", nDeskNo: "This browser does not show desktop notifications. Please allow them in the settings of the browser and of the system, or use another browser", nDeskTest: "Desktop notifications are on", nDeskSent: "A test notification was sent. If it did not appear, please allow notifications for this browser in the system settings, or use another browser", nOpen: "Open the timeline", nFail: "Could not save", nMany: (n, s) => `${s} (${n} times)`,
     nKind: { off: "A computer shuts down", restart: "A computer restarts", crash: "A computer crashed or lost power", storage: "Storage is nearly full", uac: "Windows asks for an administrator (UAC)", login: "A wrong dashboard password", app: "A program crashes or hangs", offline: "A computer loses its connection", many: "Several computers lose their connection at the same time", block: "Access to a program or website was restricted" },
     evText: (k, p, w) => ({ off: `${p} is shutting down`, restart: `${p} is restarting`, signout: `${p} was signed out`, on: `${p} is connected again`, offline: `${p} lost its connection`,
       crash: /^blue screen/.test(w) ? `${p} had a blue screen (${w.slice(12)}) and is on again` : `${p} went off without shutting down (power cut, freeze or power button) and is on again`,
@@ -3962,11 +3962,22 @@
     const by = new Map();                      // a whole room shutting down is one notice
     for (const x of all) if (x.id > nShown) by.set(x.kind, [...(by.get(x.kind) || []), x]);
     nShown = Math.max(nShown, last);
-    if ($("odlg").open) return;
     for (const [k, v] of by) {
       const text = v.length > 2 ? t().nMany(v.length, t().nKind[k] || k) : null;
-      for (const s of text ? [text] : v.map(x => evLine(x.kind, x.pc, x.what))) toast(s, EV_DOT[k] || "", k);
+      for (const s of text ? [text] : v.map(x => evLine(x.kind, x.pc, x.what))) { deskNote(s, k); if (!$("odlg").open) toast(s, EV_DOT[k] || "", k); }
     }
+  }
+  // on the desktop, unless the page is being used. a tab can be visible and still be behind another window
+  function deskNote(text, kind, test) {
+    if (!test && !(nDesk && deskOk() && (document.hidden || !document.hasFocus()))) return Promise.resolve("");
+    return new Promise(done => {
+      try {
+        const n = new Notification("Computer Inspector", { body: text, tag: "ci-" + kind });
+        n.onclick = () => { window.focus(); n.close(); };
+        n.onshow = () => done(""); n.onerror = () => done("no");
+        setTimeout(() => done("?"), 3000);     // neither: some browsers say nothing
+      } catch (e) { done("no"); }
+    });
   }
   function toast(text, dot, kind) {
     const b = document.createElement("button");
@@ -3976,7 +3987,6 @@
     $("toasts").append(b);
     while ($("toasts").children.length > 4) $("toasts").firstChild.remove();
     setTimeout(() => b.remove(), 12000);
-    if (nDesk && document.hidden && deskOk()) try { new Notification("Computer Inspector", { body: text, tag: "ci-" + kind }); } catch (e) {}
   }
   function noteList() {
     const all = notices();
@@ -4006,6 +4016,7 @@
       if (want && !deskOk()) { try { await Notification.requestPermission(); } catch (err) {} }
       nDesk = want && deskOk(); x.checked = nDesk; store.set("ci-note-desk", nDesk ? "1" : "0");
       if (want && !nDesk) $("oerr").textContent = t().nDeskNo;
+      else if (want) { const w = await deskNote(t().nDeskTest, "test", true); if (nDesk) $("oerr").textContent = w === "no" ? t().nDeskNo : t().nDeskSent; }
       return;
     }
     x.disabled = true;
