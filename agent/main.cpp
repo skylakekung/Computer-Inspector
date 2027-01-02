@@ -10,6 +10,7 @@
 #include "metric.hpp"
 #include "pin.hpp"
 #include "keystore.hpp"
+#include "others.hpp"
 #include "autostart.hpp"
 #include "sound.hpp"
 #include "common/safe.hpp"
@@ -94,6 +95,7 @@ int main(int argc, char *argv[]) {
   bool no_remote=false;                  // --no-remote: refuse the full-resolution view
   bool no_control=false;                 // --no-control: refuse messages, locking, shutdown, blocking programs, mouse and keyboard
   [[maybe_unused]] bool no_web_setup=false;   // --no-web-setup: does not point windows at the website filter by itself
+  bool force=false;                      // --force: ends other agents of this account first
   bool no_autostart=false,background=false;   // --no-autostart: is not started by itself. --background: it was
   std::vector<std::string> rest;         // for the next start by itself: all but the secrets and what depends on the folder
   for (int i=1;i<argc;i++) {
@@ -134,6 +136,7 @@ int main(int argc, char *argv[]) {
     else if (std::string(argv[i])=="--no-remote") no_remote=true;
     else if (std::string(argv[i])=="--no-web-setup") no_web_setup=true;
     else if (std::string(argv[i])=="--no-autostart") no_autostart=true;
+    else if (std::string(argv[i])=="--force") {force=true; keep=false;}
     else if (std::string(argv[i])=="--background") {background=true; keep=false;}
     else if (std::string(argv[i])=="--monitor"&&i+1<argc) set_monitor(argv[++i]);
     else if (std::string(argv[i])=="--pin-file"&&i+1<argc) {
@@ -145,11 +148,33 @@ int main(int argc, char *argv[]) {
     if (keep) rest.insert(rest.end(),argv+from,argv+i+1);
   }
   if (background) hide_console();
+  auto no_pin=[] {
+    std::cerr<<"Error: --pin is missing. Copy it from the server window or the server log\n"
+               "       (\"Agent pin: ...\"), e.g. agent --host 192.168.1.10 --pin 3fa2-91bc-...\n"
+               "       On the server pc itself, --pin-file <folder of the server>/server.crt also works.\n";
+  };
+  auto no_key=[] {
+    std::cerr<<"Error: this pc has not joined the server yet. Run it once with --join-key <key>\n"
+               "       (the join key is in the server window and the server log).\n";
+  };
+  if (force) {
+    // what would stop this one is looked at first, so that the computer is not left without an agent
+    stored_key k;
+    if (pin.empty()) {no_pin(); return 2;}
+    if (joinkey.empty()&&!(load_key(keyfile,k)&&same_pin(k.pin,pin))) {no_key(); return 2;}
+    for (const other_agent&a:other_agents()) {
+      const std::string why=end_agent(a);
+      if (why.empty()) std::cout<<"Ended another agent: "<<a.path<<" (process "<<a.pid<<")\n";
+      else std::cerr<<"Warning: another agent goes on: "<<a.path<<" (process "<<a.pid<<"): "<<why<<'\n';
+    }
+  }
   Single single(keyfile);
   if (!single.wait(5000)) {
-    std::cerr<<"Error: the agent is running on this computer already. End it first to start it with other options.\n";
+    std::cerr<<"Error: the agent is running on this computer already. End it first to start it with other options,\n"
+               "       or add --force to have it ended.\n";
     return 4;
   }
+  end_when_asked(r);
   // updates from the server (README "Updates")
   std::atomic<bool> authed{false},fresh{false};   // fresh: start again, as the new program
   Updater updater([&ws](uint64_t at){ws.send(json{{"type","update_get"},{"at",at}}.dump());},
@@ -160,9 +185,7 @@ int main(int argc, char *argv[]) {
   if (!updater.start()) {single.release(); Updater::again(argv); return 1;}
   // the server is only trusted with its certificate pin (shown in the server window and log)
   if (pin.empty()) {
-    std::cerr<<"Error: --pin is missing. Copy it from the server window or the server log\n"
-               "       (\"Agent pin: ...\"), e.g. agent --host 192.168.1.10 --pin 3fa2-91bc-...\n"
-               "       On the server pc itself, --pin-file <folder of the server>/server.crt also works.\n";
+    no_pin();
     return 2;
   }
   // this pc's own key, if it joined this server before (same pin)
@@ -177,8 +200,7 @@ int main(int argc, char *argv[]) {
     id=sk.id;                            // the key belongs to that id
   }
   if (!have_key&&joinkey.empty()) {
-    std::cerr<<"Error: this pc has not joined the server yet. Run it once with --join-key <key>\n"
-               "       (the join key is in the server window and the server log).\n";
+    no_key();
     return 2;
   }
   std::string url=surl.empty() ? "wss://"+host+":"+port+"/agent" : surl;
