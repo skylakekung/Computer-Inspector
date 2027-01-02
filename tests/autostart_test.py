@@ -100,7 +100,7 @@ try:
         U = home + "/.config/systemd/user/computer-inspector-agent.service"; W = home + "/.config/systemd/user/graphical-session.target.wants/computer-inspector-agent.service"
         open(f"{fake}/systemctl", "w").write(f'#!/bin/sh\necho "$*" >> {tmp}/ctl\ncase "$*" in *show-environment*) echo XDG_CURRENT_DESKTOP=Hyprland;; *is-active*xdg-desktop-autostart*) exit 3;; esac\n')
         ag = agent(XDG_CURRENT_DESKTOP=""); check("there, a service is entered, also when started over ssh", state("on") and os.path.exists(W) and os.path.realpath(W) == U and "daemon-reload" in open(tmp + "/ctl").read(), pc())
-        text = open(U, encoding="utf8").read(); check("for that desktop only, and without the join key", '"XDG_CURRENT_DESKTOP=Hyprland"' in text and join not in text, text)
+        text = open(U, encoding="utf8").read(); check("for that desktop only, and without the join key", '\nConditionEnvironment=XDG_CURRENT_DESKTOP=Hyprland\n' in text and join not in text, text)
         if shutil.which("systemd-analyze"):
             r = subprocess.run(["systemd-analyze", "--user", "verify", U], capture_output=True, text=True); check("a proper service", r.returncode == 0 and U not in r.stderr, r.stderr)
         end()

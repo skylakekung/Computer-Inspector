@@ -261,7 +261,8 @@ std::string service(const char*home,const std::string&exe,const std::vector<std:
   const std::string was=read_f(p);
   if (need&&!active("graphical-session.target")) return "no autostart";
   // only on that desktop: gnome and kde, chosen another time, start the agent from the folder
-  std::string cond=std::string(IF)+unit_item("XDG_CURRENT_DESKTOP="+d);
+  std::string cond=unit_item("XDG_CURRENT_DESKTOP="+d);
+  cond=IF+cond.substr(1,cond.size()-2);      // systemd would take quotes as part of it
   if (!need) {
     const size_t a=was.find(IF);
     if (a==std::string::npos) return "";     // never needed here
