@@ -629,7 +629,7 @@
     #rcv { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: contain; }
     /* the teacher's pen */
     #rink { position: absolute; inset: 0; width: 100%; height: 100%; pointer-events: none; }
-    #rdraw[aria-pressed="true"] { background: var(--accent); border-color: transparent; color: var(--panel); }
+    #rdraw[aria-pressed="true"], #rpens .btn[aria-pressed="true"] { background: var(--accent); border-color: transparent; color: var(--panel); }
     #rbox.ink { outline: 3px solid var(--accent); outline-offset: -1px; }
     #rbox.ink #rcv { cursor: crosshair; touch-action: none; }
     #rpens { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; }
@@ -637,7 +637,7 @@
     #rpens .pen { width: 44px; height: 44px; padding: 0; display: grid; place-items: center; border: 1px solid var(--muted); border-radius: 8px; background: var(--panel); cursor: pointer; }
     #rpens .pen span { width: 22px; height: 22px; border-radius: 50%; border: 1px solid rgb(0 0 0 / .45); }
     #rpens .pen[aria-pressed="true"] { border-color: var(--text); box-shadow: inset 0 0 0 2px var(--text); }
-    #rbox #rpens { position: absolute; left: 50%; bottom: 12px; transform: translateX(-50%); padding: 8px; border-radius: 8px; background: var(--panel); }
+    #rbox #rpens { position: absolute; left: 50%; bottom: 12px; transform: translateX(-50%); width: max-content; max-width: calc(100% - 16px); box-sizing: border-box; justify-content: center; padding: 8px; border-radius: 8px; background: var(--panel); }
     /* one button for each monitor of that computer */
     .scr { display: inline-flex; border: 1px solid var(--muted); border-radius: 8px; overflow: hidden; }
     .scr button { min-width: 44px; min-height: 44px; padding: 0 12px; border: 0; border-left: 1px solid var(--muted); background: var(--panel); color: var(--text); font: inherit; font-weight: 600; cursor: pointer; display: inline-flex; align-items: center; justify-content: center; gap: 6px; }
@@ -1972,7 +1972,7 @@
     prevOpen: n => `เปิดหน้าจอ ${n} ขนาดใหญ่`, prevCue: "คลิกเพื่อรับชม", prevWait: "กำลังรอภาพหน้าจอ...", prevNone: "ไม่สามารถอ่านหน้าจอได้ในขณะนี้ (หน้าจออาจถูกล็อก)", prevOld: "agent บนเครื่องนี้เป็นรุ่นเก่า กรุณาอัปเดตและเปิดใหม่เพื่อแสดงภาพ", prevSrv: "เซิร์ฟเวอร์ที่กำลังทำงานเป็นรุ่นเก่า กรุณาเริ่มการทำงานใหม่เพื่อแสดงภาพ",
     prevNo: "เครื่องนี้ไม่อนุญาตให้รับชมหน้าจอ (--no-view)",
     hdScr: "เลือกหน้าจอ", hdScrN: (n, s) => `หน้าจอ ${n}${s.w ? ` · ${s.w}×${s.h}` : ""}${s.main ? " · หน้าจอหลัก" : ""} (Ctrl+Alt+${n})`,
-    hdFull: "เต็มจอ", hdCtl: "ควบคุม", hdCtlOff: "หยุดการควบคุม", hdWin: "ปุ่ม Windows",
+    hdFull: "เต็มจอ", hdNoFull: "เบราว์เซอร์นี้ไม่สามารถแสดงแบบเต็มจอได้", hdCtl: "ควบคุม", hdCtlOff: "หยุดการควบคุม", hdWin: "ปุ่ม Windows",
     hdCtlHint: "เมาส์และแป้นพิมพ์ของท่านกำลังควบคุมเครื่องนี้ กด Ctrl+Alt+Shift พร้อมกันเพื่อหยุดการควบคุม", hdCtlView: "นักเรียนอนุญาตให้ดูหน้าจอเท่านั้น: กรุณายกเลิกสิทธิ์การแชร์หน้าจอในการตั้งค่าของเครื่องนั้น แล้วเปิดดูอีกครั้งและเลือกอนุญาตการควบคุมจากระยะไกล", hdCtlNo: "เครื่องนี้ไม่อนุญาตให้ควบคุมจากระยะไกล (--no-control)", hdCtlPerm: "macOS บนเครื่องนี้ยังไม่อนุญาตให้ควบคุม: กรุณาเปิดใช้งานที่ System Settings > Privacy & Security > Accessibility แล้วลองอีกครั้ง", hdWait: "กำลังเชื่อมต่อ...",
     hdPaused: "ไม่สามารถอ่านหน้าจอได้ในขณะนี้ (เครื่องถูกล็อก หรือ Windows กำลังขอสิทธิผู้ดูแลระบบ) ภาพจะกลับมาแสดงโดยอัตโนมัติ",
     hdStat: s => `${s.w}×${s.h} · ${s.fps} fps · ${(s.kbps / 1000).toFixed(1)} Mbit/s · ความหน่วง ${s.delay} ms`,
@@ -2038,7 +2038,7 @@
     prevOpen: n => `Open the screen of ${n}`, prevCue: "Click to view", prevWait: "Waiting for the screen...", prevNone: "The screen cannot be read at present (it may be locked)", prevOld: "The agent on this computer is an older version. Please update and restart it to see the screen.", prevSrv: "The running server is an older version. Please restart it to see the screen.",
     prevNo: "This computer does not permit viewing (--no-view)",
     hdScr: "Choose a screen", hdScrN: (n, s) => `Screen ${n}${s.w ? ` · ${s.w}×${s.h}` : ""}${s.main ? " · main" : ""} (Ctrl+Alt+${n})`,
-    hdFull: "Full screen", hdCtl: "Control", hdCtlOff: "Stop control", hdWin: "Windows key",
+    hdFull: "Full screen", hdNoFull: "This browser cannot show this in full screen", hdCtl: "Control", hdCtlOff: "Stop control", hdWin: "Windows key",
     hdCtlHint: "Your mouse and keyboard are controlling this computer. Press Ctrl+Alt+Shift together to stop", hdCtlView: "Only viewing was permitted on that computer: please remove the screen sharing permission in its settings, then open the view again and allow remote control", hdCtlNo: "This computer does not permit control (--no-control)", hdCtlPerm: "macOS on that computer has not permitted control yet: please enable it under System Settings > Privacy & Security > Accessibility, then try again", hdWait: "Connecting...",
     hdPaused: "The screen cannot be read at present (locked, or Windows is requesting an administrator). The picture will return automatically.",
     hdStat: s => `${s.w}×${s.h} · ${s.fps} fps · ${(s.kbps / 1000).toFixed(1)} Mbit/s · delay ${s.delay} ms`,
@@ -4304,11 +4304,13 @@
     };
     ws.onclose = e => { if (rv === s && !s.dead) hdFail(s, t().hdEnd[e.code] || t().hdLost); };
   }
+  const fsNow = () => document.fullscreenElement || document.webkitFullscreenElement || null;      // older webkit has its own names
+  function fsEnd() { try { Promise.resolve(document.exitFullscreen ? document.exitFullscreen() : document.webkitExitFullscreen()).catch(() => {}); } catch (e) {} }
   function closeHd() {
     if (!rv) return;
     const s = rv; rv = null;
     s.ctl = false; hdCtlShow(s); inkShow();
-    if (document.fullscreenElement) document.exitFullscreen().catch(() => {});
+    if (fsNow()) fsEnd();
     if (s.ws) s.ws.close();
     if (s.dec && s.dec.state !== "closed") s.dec.close();
     const c = $("rcv"); c.width = 16; c.height = 9;       // also wipes the last picture
@@ -4319,8 +4321,9 @@
   $("rclose").addEventListener("click", () => { $("rdlg").close(); closeHd(); });
   $("rdlg").addEventListener("close", () => { if (!$("rdlg").open) closeHd(); });   // escape key
   $("rfull").addEventListener("click", () => {
-    if (document.fullscreenElement) document.exitFullscreen();
-    else $("rbox").requestFullscreen().then(() => { $("rbox").focus(); hdKeysLock(); }).catch(() => {});
+    if (fsNow()) return fsEnd();
+    const b = $("rbox"), no = () => { if (rv) { rv.note = t().hdNoFull; $("rstat").textContent = rv.note; } };
+    try { Promise.resolve(b.requestFullscreen ? b.requestFullscreen() : b.webkitRequestFullscreen()).then(() => { b.focus(); hdKeysLock(); }, no); } catch (e) { no(); }
   });
 
   // remote control: mouse and keyboard, sent as they happen over the same websocket. keys go as
@@ -4363,7 +4366,7 @@
   function hdKeysLock() {
     const k = navigator.keyboard;
     if (!k || !k.lock) return;
-    if (rv && rv.ctl && document.fullscreenElement)
+    if (rv && rv.ctl && fsNow())
       k.lock(Object.keys(SCAN).filter(c => scanOf(c))).catch(() => {});
     else k.unlock();
   }
@@ -4451,12 +4454,14 @@
     const s = rv, T = t(), on = !!s && s.ink, bar = $("rpens"), had = bar.contains(document.activeElement);
     $("rdraw").textContent = on ? T.inkOff : T.inkOn; $("rdraw").setAttribute("aria-pressed", String(on));
     $("rbox").classList.toggle("ink", on);
-    bar.hidden = !on && !(s && s.lines.length);
+    // in full screen also before drawing, to begin it: the other buttons are out of view. not over a controlled screen
+    const full = !!s && fsNow() === $("rbox") && !$("rdraw").hidden;
+    bar.hidden = !on && !(s && s.lines.length) && !(full && !s.ctl);
     bar.setAttribute("aria-label", T.inkBar);
     const any = !!s && s.lines.length > 0;
-    setHTML(bar, INKS.map(([c, k]) => `<button type="button" class="pen" data-key="ink:${c}" data-ink="${c}" aria-pressed="${on && c === ink}" aria-label="${esc(T[k])}" title="${esc(T[k])}"><span style="background:#${c}"></span></button>`).join("") +
-      `<button type="button" class="btn" data-key="ink:undo" data-ink="undo"${any ? "" : " disabled"}>${esc(T.inkUndo)}</button><button type="button" class="btn" data-key="ink:clear" data-ink="clear"${any ? "" : " disabled"}>${esc(T.inkClear)}</button>`);
-    if (had && !bar.contains(document.activeElement)) (bar.hidden ? $("rclose") : bar.querySelector(`[data-ink="${ink}"]`)).focus();
+    setHTML(bar, (full ? `<button type="button" class="btn" data-key="ink:draw" data-ink="draw" aria-pressed="${on}">${esc(on ? T.inkOff : T.inkOn)}</button>` : "") + (full && !on && !any ? "" : INKS.map(([c, k]) => `<button type="button" class="pen" data-key="ink:${c}" data-ink="${c}" aria-pressed="${on && c === ink}" aria-label="${esc(T[k])}" title="${esc(T[k])}"><span style="background:#${c}"></span></button>`).join("") +
+      `<button type="button" class="btn" data-key="ink:undo" data-ink="undo"${any ? "" : " disabled"}>${esc(T.inkUndo)}</button><button type="button" class="btn" data-key="ink:clear" data-ink="clear"${any ? "" : " disabled"}>${esc(T.inkClear)}</button>`));
+    if (had && !bar.contains(document.activeElement)) (bar.hidden ? $("rclose") : bar.querySelector(`[data-ink="${ink}"]`) || bar.querySelector("button")).focus();
     inkDraw();
   }
   function inkDraw() {
@@ -4518,6 +4523,7 @@
   $("rpens").addEventListener("click", e => {
     const b = e.target.closest("[data-ink]"), s = rv, k = b && b.dataset.ink;
     if (!b || !s) return;
+    if (k === "draw") return $("rdraw").click();
     if (k === "undo") return inkUndo();
     if (k === "clear") { inkEnd(); s.send({ type: "draw", op: "c" }); return inkGone(s); }
     ink = k;
@@ -4527,7 +4533,11 @@
   window.addEventListener("keydown", e => { if (rv && !rv.ctl && (e.ctrlKey || e.metaKey) && !e.shiftKey && e.code === "KeyZ" && rv.lines.length) { e.preventDefault(); inkUndo(); } });
   new ResizeObserver(inkDraw).observe($("rbox"));
   // full screen shows only the picture: the pens go with it
-  document.addEventListener("fullscreenchange", () => { if (document.fullscreenElement === $("rbox")) $("rbox").append($("rpens")); else $("rbox").before($("rpens")); });
+  function inkFull() {
+    if (fsNow() === $("rbox")) $("rbox").append($("rpens")); else $("rbox").before($("rpens"));
+    inkShow();
+  }
+  for (const k of ["fullscreenchange", "webkitfullscreenchange"]) document.addEventListener(k, inkFull);
 
   // host control: POST /control waits for the computer's answer (up to 4 s), so the notice
   // says what really happened there
