@@ -1283,7 +1283,12 @@ Administrators can give the computers a newer agent or helper without going to e
 2. "Update" for one computer, or "Update all". Try one computer first. At most 8 are loading at a time. A computer is
    disconnected for a few seconds, and a locked one has to be unlocked first.
 
-A helper that is not connected, for example because the server has another address now, cannot be updated from there. On that
+**When the server has another address,** the helper finds it again by itself once the agent on that computer is connected there: the agent writes
+its address into a file (`/tmp` or `C:\Users\Public`, `computer-inspector-server-….txt`), and the helper tries it when its own has not worked for 20
+seconds. It keeps the one that worked beside its key. Every account may write such a file, so it is only a hint: the helper still accepts only the
+server with its pin. Test: `tests/where_test.py`.
+
+A helper that is not connected cannot be updated from there. On that
 Linux computer or Mac, in the project's folder:
 
 ```

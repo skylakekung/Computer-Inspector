@@ -3,7 +3,7 @@
 $R=Split-Path $PSScriptRoot; $T="C:\ci-t"; New-Item -ItemType Directory "$T\srv","$T\a","$T\b" -Force | Out-Null
 Copy-Item "$R\build\server.exe" "$T\srv"; Copy-Item "$R\dashboard" "$T\srv\dashboard" -Recurse -Force; Copy-Item "$R\build\agent.exe" "$T\a"; Copy-Item C:\Windows\System32\PING.EXE "$T\b\agent.exe"
 $script:bad=0; function ok($w,$c,$m="") { if ($c) {"ok    $w"} else {$script:bad++; "WRONG $w  [$m]"} }
-$all=@(); function go($exe,$dir,$log,$a) { $p=Start-Process $exe -ArgumentList $a -WorkingDirectory $dir -RedirectStandardOutput "$T\$log.txt" -RedirectStandardError "$T\$log.err" -PassThru -WindowStyle Hidden; $null=$p.Handle; $script:all+=$p; $p }
+New-Item -ItemType Directory "$T\told" -Force | Out-Null; $env:CI_WHERE="$T\told"; $all=@(); function go($exe,$dir,$log,$a) { $p=Start-Process $exe -ArgumentList $a -WorkingDirectory $dir -RedirectStandardOutput "$T\$log.txt" -RedirectStandardError "$T\$log.err" -PassThru -WindowStyle Hidden; $null=$p.Handle; $script:all+=$p; $p }
 function txt($l) { (Get-Content "$T\$l.txt","$T\$l.err" -Raw -ea 0) -join "`n" }
 function till($f,$s=15) { for ($i=0;$i -lt $s*5;$i++) { if (& $f) {return $true}; Start-Sleep -Milliseconds 200 }; $false }
 try {
@@ -26,6 +26,12 @@ ok "--force: the first one ends by itself" ($A.WaitForExit(12000) -and $A.ExitCo
 Start-Sleep 3; $E=go "$T\a\agent.exe" "$T\a" E "$base --force"; ok "ended by the next one" ($C.WaitForExit(12000) -and $C.ExitCode -eq 0) $C.ExitCode
 ok "the new one had signed in" ((txt C) -match "Signed in as CI-1") (txt C)
 ok "and says whom it ended" ((txt C) -match "Ended another agent") (txt C)
+# the helper finds the server by what the agent wrote down
+$told=Get-ChildItem "$T\told\computer-inspector-server-*.txt" -ea 0; ok "the agent writes down the address" ((Get-Content $told -ea 0) -eq "127.0.0.1:8680") $told
+$pinned=[regex]::Match((txt srv),"Agent pin: ([0-9a-f-]+)").Groups[1].Value; if (!$pinned) {$pinned=$env:CI_PIN}
+Set-Content "$T\h.join" ((Get-Content "$T\srv\agents.json" -Raw | ConvertFrom-Json).join_key)
+$H=go "$R\build\helper.exe" $T H "--foreground --host 127.0.0.1 --port 8687 --pin $pinned --id CI-1 --key-file $T\h.key --join-file $T\h.join"
+ok "the helper finds the server by that" (till { (Get-Content "$T\h.key.server" -ea 0) -eq "127.0.0.1:8680" } 25) "pin '$pinned' $(txt H)"
 ok "another program called agent goes on" (!$D.HasExited)
 # without the right to read the key, as at sign-in
 icacls $k /remove:g $env:USERNAME student | Out-Null

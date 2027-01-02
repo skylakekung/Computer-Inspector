@@ -22,6 +22,7 @@
 #include "common/helper_proto.hpp"
 #include "common/keys.hpp"
 #include "common/tlspin.hpp"
+#include "common/where.hpp"
 #include <ixwebsocket/IXNetSystem.h>
 #include <ixwebsocket/IXWebSocket.h>
 #include <algorithm>
@@ -85,8 +86,34 @@ static std::filesystem::path agent_file() {
   return Updater::self().parent_path()/"agent";
 #endif
 }
+// the addresses to try: the last one that worked, the one it was set up with, and the agent's on this computer
+static const server_at&given() {static const server_at a{host,port}; return a;}
+static std::vector<server_at> addresses() {
+  std::vector<server_at> v;
+  auto add=[&v](const server_at&a){if (std::none_of(v.begin(),v.end(),[&a](const server_at&x){return x.host==a.host&&x.port==a.port;})) v.push_back(a);};
+  std::ifstream f(keyfile+".server");
+  std::string l; server_at a;
+  if (std::getline(f,l)&&server_parse(l,a)) add(a);
+  add(given());
+  for (auto&x:server_told()) add(x);
+  return v;
+}
+// sets host and port to the first one where the server with the right pin answers
+static bool find_server(std::string&pem) {
+  std::string info;
+  for (auto&a:addresses()) {
+    if (!run) return false;
+    const pin_result pr=fetch_pinned_cert(a.host,std::atoi(a.port.c_str()),pin,pem,info);
+    if (pr!=pin_result::ok) {std::cerr<<(pr==pin_result::mismatch?"NOT connecting: ":"Waiting for the server: ")<<info<<std::endl; continue;}
+    if (a.host!=given().host||a.port!=given().port) std::cout<<"The server is at "<<a.host<<":"<<a.port<<std::endl;
+    host=a.host; port=a.port;
+    return true;
+  }
+  return false;
+}
 static void work() {
-  std::string pem,info;
+  given();
+  std::string pem;
   ix::WebSocket ws;
   Updater updater([&ws](uint64_t at){ws.send(dump({{"type","update_get"},{"at",at}}));},
     [&ws](const std::string&why){
@@ -99,9 +126,7 @@ static void work() {
   now_sha=updater.sha();
   {std::error_code e; auto old=agent_file(); old+=".old"; std::filesystem::remove(old,e);}   // from its last update, not in use any more
   while (run) {
-    const pin_result pr=fetch_pinned_cert(host,std::atoi(port.c_str()),pin,pem,info);
-    if (pr==pin_result::ok) break;
-    std::cerr<<(pr==pin_result::mismatch?"NOT connecting: ":"Waiting for the server: ")<<info<<std::endl;
+    if (find_server(pem)) break;
     for (int k=0;k<5;k++) if (updater.tick(false)) {fresh=true; return;}
     for (int k=0;k<50&&run;k++) std::this_thread::sleep_for(std::chrono::milliseconds(100));
   }
@@ -161,6 +186,7 @@ static void work() {
       std::error_code ec; std::filesystem::remove(joinfile,ec);
       authed=true;
       std::cout<<"Signed in as the helper of "<<id<<std::endl;
+      {std::ofstream f(keyfile+".server",std::ios::binary|std::ios::trunc); f<<server_line({host,port});}
       json can={{"type","can"},{"files",true},{"services",true},{"install",true},{"periph",true},{"terms",true},{"docker",docked=docker_here()},{"docker_make",true},{"build",{{"sha",updater.sha()},{"os",CI_OS},{"arch",CI_ARCH},{"why",updater.cannot()}}}};
       if (const std::string a=Updater::sha_of(agent_file());!a.empty()) can["agent"]=a;
       if (!updater.failed().empty()) {can["update_failed"]=updater.failed(); updater.told();}
@@ -214,8 +240,15 @@ static void work() {
   };
   ws.setOnMessageCallback([&](const ix::WebSocketMessagePtr&msg){safe("A message from the server",[&]{on_msg(msg);});});
   ws.start();
-  for (int i=1;run;i++) {
+  for (int i=1,off=0;run;i++) {
     std::this_thread::sleep_for(std::chrono::milliseconds(200));
+    // away for 20 s: perhaps the server has another address now
+    off=authed?0:off+1;
+    if (off>=100) {
+      off=0;
+      const std::string h=host,p=port;
+      if (find_server(pem)&&(host!=h||port!=p)) {ws.stop(); tl.caFile=pem; ws.setTLSOptions(tl); ws.setUrl("wss://"+host+":"+port+"/agent"); ws.start();}
+    }
     if (i%5==0) safe("The update",[&]{if (updater.tick(authed)) fresh=true;});
     if (fresh) break;
     // docker may be started later, or installed

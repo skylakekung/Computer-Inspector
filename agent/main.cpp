@@ -43,6 +43,7 @@
 #include "remote.hpp"
 #include "screens.hpp"
 #include "common/tlspin.hpp"
+#include "common/where.hpp"
 #include "common/keys.hpp"
 #include "common/exedir.hpp"
 #include <ixwebsocket/IXSocketTLSOptions.h>
@@ -403,11 +404,13 @@ int main(int argc, char *argv[]) {
           have_key=true;
           if (!save_key(keyfile,sk,true)) std::cerr<<"Error: joined, but cannot save the key to "<<keyfile<<"; the next start will fail\n";
           else std::cout<<"Joined. This pc's own key is saved in "<<keyfile<<" (--join-key is no longer needed)\n";
-          authed=true; page.online(true);
+          authed=true; page.online(true); server_tell({host,port});   // for the helper
+         
           send_head();
           tell_crash();
         } else if (type=="ok") {
-          authed=true; page.online(true);
+          authed=true; page.online(true); server_tell({host,port});   // for the helper
+         
           std::cout<<"Signed in as "<<id<<'\n';
           send_head();
           tell_crash();

@@ -234,6 +234,7 @@ add_executable(agent
   agent/page_html.cpp
   common/updater.cpp
   common/filer.cpp
+  common/where.cpp
   common/tlspin.cpp
   common/keys.cpp
   common/exedir.cpp
@@ -294,7 +295,7 @@ if(WIN32)
 else()
   set(HELPER_PLATFORM helper/term_posix.cpp helper/service_posix.cpp helper/install_posix.cpp helper/periph_posix.cpp helper/prog_posix.cpp)
 endif()
-add_executable(helper helper/main.cpp helper/install.cpp helper/docker.cpp helper/docker_make.cpp helper/shells.cpp ${HELPER_PLATFORM} agent/receive.cpp common/filer.cpp common/updater.cpp agent/pin.cpp agent/keystore.cpp common/tlspin.cpp common/keys.cpp common/exedir.cpp)
+add_executable(helper helper/main.cpp common/where.cpp helper/install.cpp helper/docker.cpp helper/docker_make.cpp helper/shells.cpp ${HELPER_PLATFORM} agent/receive.cpp common/filer.cpp common/updater.cpp agent/pin.cpp agent/keystore.cpp common/tlspin.cpp common/keys.cpp common/exedir.cpp)
 target_link_libraries(helper PRIVATE ixwebsocket ${MBEDTLS_LIBS})
 target_include_directories(helper PRIVATE ${CMAKE_SOURCE_DIR})
 target_compile_options(helper PRIVATE ${WARN_FLAGS})
