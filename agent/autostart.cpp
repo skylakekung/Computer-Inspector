@@ -16,7 +16,9 @@
 #endif
 #include "autostart.hpp"
 #include <chrono>
+#include <cstdio>
 #include <cstdlib>
+#include <cstring>
 #include <filesystem>
 #include <fstream>
 #include <iterator>
@@ -189,7 +191,8 @@ std::string entry(const std::string&exe,const std::vector<std::string>&args) {
   for (auto&a:args) s+=item(a);
   return s+"  </array>\n  <key>RunAtLoad</key><true/>\n  <key>ProcessType</key><string>Interactive</string>\n</dict>\n</plist>\n";
 }
-std::string no_starter() {return "";}
+std::string service(const char*,const std::string&,const std::vector<std::string>&) {return "";}
+void no_service(const char*) {}
 #else
 std::string item(const std::string&s) {      // quoted for Exec=, where a desktop file escapes the backslash once more
   std::string o="\"";
@@ -210,14 +213,77 @@ std::string entry(const std::string&exe,const std::vector<std::string>&args) {
   for (auto&a:args) s+=" "+item(a);
   return s+"\n";
 }
-// plain window managers do not start what is in that folder, unless systemd does it for them
-std::string no_starter() {
+// plain window managers do not start what is in that folder, unless systemd does it for them. where systemd
+// at least knows that there is a desktop (hyprland tells it), a service of the account does it instead
+std::string desktop() {
   const char*d=std::getenv("XDG_CURRENT_DESKTOP");
   std::string s=d?d:"";
+  if (!s.empty()) return s;
+  // started over ssh: systemd knows what is on the screen
+  if (FILE*f=popen("systemctl --user show-environment 2>/dev/null","r")) {
+    char b[4096];
+    const std::string k="XDG_CURRENT_DESKTOP=";
+    while (std::fgets(b,sizeof b,f)) if (!std::strncmp(b,k.c_str(),k.size())) s=b+k.size();
+    pclose(f);
+  }
+  while (!s.empty()&&(s.back()=='\n'||s.back()=='\r')) s.pop_back();
+  return s;
+}
+bool active(const std::string&t) {return std::system(("systemctl --user -q is-active "+t+" >/dev/null 2>&1").c_str())==0;}
+bool plain(std::string s) {
   for (char&c:s) if (c>='A'&&c<='Z') c+=32;
-  for (const char*w:{"hyprland","sway","river","niri","wayfire","i3","bspwm","dwm"})
-    if (s.find(w)!=std::string::npos) return std::system("systemctl --user -q is-active xdg-desktop-autostart.target >/dev/null 2>&1")==0?"":"no autostart";
+  for (const char*w:{"hyprland","sway","river","niri","wayfire","i3","bspwm","dwm"}) if (s.find(w)!=std::string::npos) return true;
+  return false;
+}
+const char UNIT[]="computer-inspector-agent.service",IF[]="ConditionEnvironment=";
+fs::path units(const char*home) {
+  const char*x=std::getenv("XDG_CONFIG_HOME");
+  return (x&&*x?fs::path(x):fs::path(home)/".config")/"systemd/user";
+}
+std::string unit_item(const std::string&s) {
+  std::string o="\"";
+  for (char c:s) {if (c=='"'||c=='\\') o+='\\'; if (c=='%') o+='%'; o+=c;}
+  return o+"\"";
+}
+std::string unit(const std::string&exe,const std::vector<std::string>&args,const std::string&cond) {
+  // the colon: a $ stays a $. process: what the student opened through the agent goes on without it. 4: another agent runs
+  std::string s="[Unit]\nDescription=Computer Inspector, classroom computer agent\nPartOf=graphical-session.target\nAfter=graphical-session.target\n"+cond+
+    "\n\n[Service]\nExecStart=:"+(exe.find_first_of("\"'\\")==std::string::npos?"":"/usr/bin/env ")+unit_item(exe);   // systemd takes no quotes in its path
+  for (auto&a:args) s+=" "+unit_item(a);
+  return s+"\nKillMode=process\nSuccessExitStatus=4\n\n[Install]\nWantedBy=graphical-session.target\n";
+}
+void reload() {if (std::system("systemctl --user daemon-reload >/dev/null 2>&1")) {}}
+// "" when it is taken care of, else why not
+std::string service(const char*home,const std::string&exe,const std::vector<std::string>&args) {
+  const std::string d=desktop();
+  const bool need=plain(d)&&!active("xdg-desktop-autostart.target");
+  const fs::path p=units(home)/UNIT,link=units(home)/"graphical-session.target.wants"/UNIT;
+  const std::string was=read_f(p);
+  if (need&&!active("graphical-session.target")) return "no autostart";
+  // only on that desktop: gnome and kde, chosen another time, start the agent from the folder
+  std::string cond=unit_item("XDG_CURRENT_DESKTOP="+d);
+  cond=IF+cond.substr(1,cond.size()-2);      // systemd would take quotes as part of it
+  if (!need) {
+    const size_t a=was.find(IF);
+    if (a==std::string::npos) return "";     // never needed here
+    cond=was.substr(a,was.find('\n',a)-a);   // kept up to date for the other desktop
+  }
+  const std::string s=unit(exe,args,cond);
+  std::error_code e;
+  if (was==s&&fs::is_symlink(link,e)) return "";
+  fs::create_directories(link.parent_path(),e);
+  std::ofstream f(p,std::ios::binary|std::ios::trunc); f<<s; f.close();
+  if (!f) return "cannot write "+p.string();
+  fs::remove(link,e);
+  fs::create_symlink(fs::path("..")/UNIT,link,e);
+  if (e) return "cannot write "+link.string();
+  reload();
   return "";
+}
+void no_service(const char*home) {
+  std::error_code e;
+  const bool a=fs::remove(units(home)/"graphical-session.target.wants"/UNIT,e),b=fs::remove(units(home)/UNIT,e);
+  if (a||b) reload();                        // does not end the agent that it started
 }
 #endif
 }
@@ -231,6 +297,7 @@ json Autostart::set(bool on) {
   const fs::path p=place(home);
   std::error_code e;
   if (!on) {
+    no_service(home);
     if (!fs::exists(p,e)) return {{"on",false},{"why",""}};
     fs::remove(p,e);
     return {{"on",(bool)e},{"why",e?e.message():""}};
@@ -241,7 +308,7 @@ json Autostart::set(bool on) {
     std::ofstream f(p,std::ios::binary|std::ios::trunc); f<<s; f.close();
     if (!f) return {{"on",false},{"why","cannot write "+p.string()}};
   }
-  const std::string why=no_starter();
+  const std::string why=service(home,exe,args_);
   on_=why.empty();
   return {{"on",on_},{"why",why}};
 }
