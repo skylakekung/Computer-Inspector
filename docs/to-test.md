@@ -267,6 +267,7 @@ Windows 10 as a student: shown, a click opens the page.
 Done (2026-12-21): `tests/autostart_test.py` on macOS and Arch. Windows 10 as a student: entered, the entered command
 connects without a window, removed again. The switch in the dashboard.
 
+- [ ] Hyprland: the agent is there after a real restart and sign-in (a systemd service since 2027-01-02; the real systemd started it under a test name)
 - [ ] A real sign-in after a restart, on Windows, macOS and Linux
 - [ ] Windows 11, where the Terminal is the usual console window
 - [ ] An agent started with an administrator's password in a student's session: entered for the student, `agent.key` usable
