@@ -2,6 +2,7 @@
 #include <algorithm>
 #include <cctype>
 #include <cstdlib>
+#include <cwchar>
 #include <filesystem>
 #include <fstream>
 #include <vector>
@@ -14,6 +15,7 @@
 #define NOMINMAX
 #include <windows.h>
 #include <sddl.h>
+#include <aclapi.h>
 #endif
 
 static std::string to_hex(const unsigned char* p,size_t n) {
@@ -64,8 +66,35 @@ std::string norm_join_key(const std::string& k) {
   return s;
 }
 
-bool write_secret_file(const std::string& path,const std::string& data) {
+#ifdef _WIN32
+// the single accounts, no groups, that a file lets in, as sddl
+static std::wstring let_in(const std::filesystem::path& p) {
+  PACL acl=nullptr;
+  PSECURITY_DESCRIPTOR d=nullptr;
+  std::wstring out;
+  std::wstring file=p.wstring();
+  if (GetNamedSecurityInfoW(&file[0],SE_FILE_OBJECT,DACL_SECURITY_INFORMATION,nullptr,nullptr,&acl,nullptr,&d)!=ERROR_SUCCESS) return out;
+  for (DWORD i=0;acl&&i<acl->AceCount;i++) {
+    void* a=nullptr;
+    if (!GetAce(acl,i,&a)||((ACE_HEADER*)a)->AceType!=ACCESS_ALLOWED_ACE_TYPE||((ACE_HEADER*)a)->AceFlags&INHERITED_ACE) continue;
+    PSID sid=&((ACCESS_ALLOWED_ACE*)a)->SidStart;
+    wchar_t name[300],dom[300];
+    DWORD n=300,m=300;
+    SID_NAME_USE use;
+    LPWSTR t=nullptr;
+    if (!LookupAccountSidW(nullptr,sid,name,&n,dom,&m,&use)||use!=SidTypeUser||!ConvertSidToStringSidW(sid,&t)) continue;
+    wchar_t mask[20];
+    swprintf(mask,20,L"0x%lx",(unsigned long)((ACCESS_ALLOWED_ACE*)a)->Mask);
+    out+=std::wstring(L"(A;;")+mask+L";;;"+t+L")";
+    LocalFree(t);
+  }
+  LocalFree(d);
+  return out;
+}
+#endif
+bool write_secret_file(const std::string& path,const std::string& data,bool keep) {
   std::filesystem::path dst(path);
+  (void)keep;
 #ifndef _WIN32
   std::string pattern=path+".tmp.XXXXXX";
   std::vector<char> tmp(pattern.begin(),pattern.end());
@@ -98,7 +127,7 @@ bool write_secret_file(const std::string& path,const std::string& data) {
   LPWSTR sid_text=nullptr;
   if (!ConvertSidToStringSidW(reinterpret_cast<TOKEN_USER*>(user_data.data())->User.Sid,&sid_text)) return false;
   // and administrators: an agent that joined as the student is started with their rights at times
-  std::wstring sddl=L"D:P(A;;FA;;;"+std::wstring(sid_text)+L")(A;;FA;;;BA)";
+  std::wstring sddl=L"D:P(A;;FA;;;"+std::wstring(sid_text)+L")(A;;FA;;;BA)"+(keep?let_in(dst):L"");
   LocalFree(sid_text);
   PSECURITY_DESCRIPTOR descriptor=nullptr;
   if (!ConvertStringSecurityDescriptorToSecurityDescriptorW(sddl.c_str(),SDDL_REVISION_1,&descriptor,nullptr)) return false;

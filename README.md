@@ -1259,6 +1259,9 @@ connect. An agent has to connect once after it was updated or installed: then it
   They are asked to end, and made to after 5 seconds. Agents of other accounts go on. When the pin or the key is missing, nothing is ended.
 - **When an administrator's account started the agent** in a student's session, it is entered for the student, who also gets the
   right to use `agent.key`: otherwise the agent could not sign in the next time.
+- **Windows, several accounts on one computer:** each that may read `agent.key` keeps that right when the key is renewed. One that
+  may not is told so: start the agent once as administrator while that account is signed in. Windows signing in by itself to an
+  administrator's account is such a case, as programs start there without administrator rights.
 - Left out: the server's own computer, when its agent connects to `127.0.0.1`, agents that run as root, and those with
   `--no-autostart` or `--no-control`.
 
