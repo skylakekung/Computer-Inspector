@@ -10,6 +10,6 @@ struct stored_key {std::string pin,id,key;};
 // false when the file is missing or damaged
 bool load_key(const std::string& path,stored_key& k);
 // swaps the file in whole (temp file, then rename), so a crash never leaves half a key
-bool save_key(const std::string& path,const stored_key& k);
+bool save_key(const std::string& path,const stored_key& k,bool keep=false);   // keep: see write_secret_file
 // the same pin, ignoring case and separators
 bool same_pin(const std::string& a,const std::string& b);

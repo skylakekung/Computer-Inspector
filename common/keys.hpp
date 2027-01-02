@@ -25,4 +25,5 @@ inline std::string msg_rekey(const std::string& nonce,const std::string& id) {re
 
 // writes a secret file: to a temp file, then swapped in (old file replaced), owner-only
 // on mac / linux. false when it could not be written.
-bool write_secret_file(const std::string& path,const std::string& data);
+// keep: accounts that could read the file before still can (windows; elsewhere it is one account's alone)
+bool write_secret_file(const std::string& path,const std::string& data,bool keep=false);

@@ -20,8 +20,8 @@ bool load_key(const std::string& path,stored_key& k) {
   return !k.key.empty()&&!k.id.empty();
 }
 
-bool save_key(const std::string& path,const stored_key& k) {
-  return write_secret_file(path,json{{"pin",k.pin},{"id",k.id},{"key",k.key}}.dump(2)+"\n");
+bool save_key(const std::string& path,const stored_key& k,bool keep) {
+  return write_secret_file(path,json{{"pin",k.pin},{"id",k.id},{"key",k.key}}.dump(2)+"\n",keep);
 }
 
 bool same_pin(const std::string& a,const std::string& b) {

@@ -153,7 +153,13 @@ int main(int argc, char *argv[]) {
                "       (\"Agent pin: ...\"), e.g. agent --host 192.168.1.10 --pin 3fa2-91bc-...\n"
                "       On the server pc itself, --pin-file <folder of the server>/server.crt also works.\n";
   };
-  auto no_key=[] {
+  auto no_key=[&keyfile] {
+    std::error_code e;
+    if (std::filesystem::exists(keyfile,e)&&!std::ifstream(keyfile)) {
+      std::cerr<<"Error: this account may not read "<<keyfile<<", the key with which this pc joined.\n"
+                 "       Start the agent once as administrator in this account, or as the account that joined.\n";
+      return;
+    }
     std::cerr<<"Error: this pc has not joined the server yet. Run it once with --join-key <key>\n"
                "       (the join key is in the server window and the server log).\n";
   };
@@ -395,7 +401,7 @@ int main(int argc, char *argv[]) {
         } else if (type=="welcome") {
           sk={pin,id,m.value("key","")};
           have_key=true;
-          if (!save_key(keyfile,sk)) std::cerr<<"Error: joined, but cannot save the key to "<<keyfile<<"; the next start will fail\n";
+          if (!save_key(keyfile,sk,true)) std::cerr<<"Error: joined, but cannot save the key to "<<keyfile<<"; the next start will fail\n";
           else std::cout<<"Joined. This pc's own key is saved in "<<keyfile<<" (--join-key is no longer needed)\n";
           authed=true; page.online(true);
           send_head();
@@ -408,7 +414,7 @@ int main(int argc, char *argv[]) {
         } else if (type=="rekey") {
           // save first, then confirm: until the server sees the confirmation it keeps the old key
           stored_key nk{pin,id,m.value("key","")};
-          if (nk.key.empty()||!save_key(keyfile,nk)) {std::cerr<<"Error: cannot save the new key to "<<keyfile<<"; keeping the old one\n"; break;}
+          if (nk.key.empty()||!save_key(keyfile,nk,true)) {std::cerr<<"Error: cannot save the new key to "<<keyfile<<"; keeping the old one\n"; break;}
           sk=nk;
           ws.send(json{{"type","rekeyed"},{"sig",hmac_hex(sk.key,msg_rekey(nonce,id))}}.dump());
           autostart.keep_key();
