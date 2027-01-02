@@ -67,8 +67,8 @@ std::string norm_join_key(const std::string& k) {
 }
 
 #ifdef _WIN32
-// the single accounts, no groups, that a file lets in, as sddl
-static std::wstring let_in(const std::filesystem::path& p) {
+// the single accounts, no groups, that a file lets in, as sddl. each once, and without "me", who is let in anyway
+static std::wstring let_in(const std::filesystem::path& p,const std::wstring& me) {
   PACL acl=nullptr;
   PSECURITY_DESCRIPTOR d=nullptr;
   std::wstring out;
@@ -85,8 +85,9 @@ static std::wstring let_in(const std::filesystem::path& p) {
     if (!LookupAccountSidW(nullptr,sid,name,&n,dom,&m,&use)||use!=SidTypeUser||!ConvertSidToStringSidW(sid,&t)) continue;
     wchar_t mask[20];
     swprintf(mask,20,L"0x%lx",(unsigned long)((ACCESS_ALLOWED_ACE*)a)->Mask);
-    out+=std::wstring(L"(A;;")+mask+L";;;"+t+L")";
+    const std::wstring who=t;
     LocalFree(t);
+    if (who!=me&&out.find(L";;;"+who+L")")==std::wstring::npos) out+=std::wstring(L"(A;;")+mask+L";;;"+who+L")";
   }
   LocalFree(d);
   return out;
@@ -127,7 +128,8 @@ bool write_secret_file(const std::string& path,const std::string& data,bool keep
   LPWSTR sid_text=nullptr;
   if (!ConvertSidToStringSidW(reinterpret_cast<TOKEN_USER*>(user_data.data())->User.Sid,&sid_text)) return false;
   // and administrators: an agent that joined as the student is started with their rights at times
-  std::wstring sddl=L"D:P(A;;FA;;;"+std::wstring(sid_text)+L")(A;;FA;;;BA)"+(keep?let_in(dst):L"");
+  const std::wstring me=sid_text;
+  std::wstring sddl=L"D:P(A;;FA;;;"+me+L")(A;;FA;;;BA)"+(keep?let_in(dst,me):L"");
   LocalFree(sid_text);
   PSECURITY_DESCRIPTOR descriptor=nullptr;
   if (!ConvertStringSecurityDescriptorToSecurityDescriptorW(sddl.c_str(),SDDL_REVISION_1,&descriptor,nullptr)) return false;

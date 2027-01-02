@@ -18,6 +18,7 @@ ok "joined" (till { (Get-Content $k -Raw) -match "CI-1" }) (txt A)
 $acl=(icacls $k) -join " "
 ok "the student may still read the key" ($acl -match "\\student:\(") $acl
 ok "this account and administrators, too" ($acl -match "\\$($env:USERNAME):" -and $acl -match "Administrators:") $acl
+ok "each only once" (([regex]::Matches($acl,"\\$($env:USERNAME):")).Count -eq 1 -and ([regex]::Matches($acl,"\\student:")).Count -eq 1) $acl
 ok "but not everyone" ($acl -notmatch "Everyone") $acl
 $B=go "$T\a\agent.exe" "$T\a" B $base; ok "a second one ends with 4" ($B.WaitForExit(12000) -and $B.ExitCode -eq 4 -and !$A.HasExited -and (txt B) -match "--force") (txt B)
 $t0=Get-Date; $C=go "$T\a\agent.exe" "$T\a" C "$base --force"
