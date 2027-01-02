@@ -1746,6 +1746,24 @@ to the real DNS server.
    **guard**, see below. `-Undo` takes everything back. Students without administrator rights cannot
    change any of it.
 
+4. **Linux PCs and Macs**, once by hand (`setup/web-filter.sh`; DNS only, there is no guard for them):
+
+   ```
+   sudo bash setup/web-filter.sh --server 192.168.1.20
+   ```
+
+   It asks first whether the filter answers there and changes nothing if not. Then a service sends all lookups to
+   the server while the filter answers, looks again every 10 seconds, and goes back to the computer's own DNS when it does not
+   (`--strict`: then nothing opens instead). When the server has another address, it takes the one that the **helper** of that computer
+   found; without a helper, run it again. `--undo` takes everything back, `--check --server …` only asks.
+   - **Linux** (systemd and `nft`): nftables rules, so it does not matter whether systemd-resolved, NetworkManager or Tailscale
+     looks names up, nor which DNS server a student enters. Lookups over IPv6 and encrypted ones on port 853 are refused. Names that
+     only another DNS server knows (Tailscale's own, the router's) are not found meanwhile.
+   - **macOS**: the DNS servers of every network service, also of one plugged in later. Changing them takes an administrator.
+   - Secure DNS is locked off in Firefox, and on Linux in Chrome, Chromium, Edge and Brave. In Chrome and Edge on a Mac a student can
+     still turn it on by hand; that takes a device management profile. Firefox policies that are there already stay, and it says so.
+   - Test: `tests/web_script_test.py`.
+
 - **What the student sees:** a message from the agent, at most once in 10 minutes for a website. A
   page says so too for `http://`; with `https://` (nearly every website) the browser only says that
   it cannot connect, unless the **blocked page for https** is on, see below.
@@ -1755,7 +1773,7 @@ to the real DNS server.
 - **A PC the server does not know** gets the lists for all computers. The server's own computer is
   left out of groups and "all computers".
 - **While the server is off**, PCs use the router instead and nothing is blocked. `-Fallback none`
-  turns that around: without the server no website opens.
+  (`--strict` on Linux and macOS) turns that around: without the server no website opens.
 - **An open page** keeps working for up to a minute: the guard ends its connections (IPv4, not HTTP/3),
   but browsers remember addresses for that long. The same goes for a list that is turned off.
 - **The guard** is a Windows service. Every 10 seconds it asks the server (its dashboard port, 8081)
