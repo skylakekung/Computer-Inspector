@@ -96,6 +96,26 @@ try:
     ag = agent(host="127.0.0.1"); check("the server's own computer is left out", state("own", "own") and not there(), pc()); end()
     if not MAC:
         ag = agent(XDG_CURRENT_DESKTOP="Hyprland"); check("a desktop that starts nothing is shown", state("off", "no autostart"), pc()); end()
+        # hyprland tells systemd that there is a desktop: a service of the account
+        U = home + "/.config/systemd/user/computer-inspector-agent.service"; W = home + "/.config/systemd/user/graphical-session.target.wants/computer-inspector-agent.service"
+        open(f"{fake}/systemctl", "w").write(f'#!/bin/sh\necho "$*" >> {tmp}/ctl\ncase "$*" in *show-environment*) echo XDG_CURRENT_DESKTOP=Hyprland;; *is-active*xdg-desktop-autostart*) exit 3;; esac\n')
+        ag = agent(XDG_CURRENT_DESKTOP=""); check("there, a service is entered, also when started over ssh", state("on") and os.path.exists(W) and os.path.realpath(W) == U and "daemon-reload" in open(tmp + "/ctl").read(), pc())
+        text = open(U, encoding="utf8").read(); check("for that desktop only, and without the join key", '"XDG_CURRENT_DESKTOP=Hyprland"' in text and join not in text, text)
+        if shutil.which("systemd-analyze"):
+            r = subprocess.run(["systemd-analyze", "--user", "verify", U], capture_output=True, text=True); check("a proper service", r.returncode == 0 and U not in r.stderr, r.stderr)
+        end()
+        ag = agent("--no-view", XDG_CURRENT_DESKTOP="GNOME"); check("on another desktop it is kept up to date", until(lambda: "--no-view" in open(U, encoding="utf8").read()) and "=Hyprland" in open(U, encoding="utf8").read()); end()
+        if "--systemd" in sys.argv:    # the real systemd of this account starts it, under another name
+            run_d = os.environ["XDG_RUNTIME_DIR"] + "/systemd/user"; name = f"ci-start-test-{os.getpid()}.service"; os.makedirs(run_d + "/graphical-session.target.wants", exist_ok=True)
+            ctl = lambda *a: subprocess.run(["systemctl", "--user", *a], capture_output=True, text=True)
+            try:
+                esc = lambda s: s.replace("%", "%%"); open(f"{run_d}/{name}", "w", encoding="utf8").write(text.replace("[Service]\n", f"[Service]\nEnvironment=HOME={esc(home)} PATH={esc(ENV['PATH'])} XDG_CONFIG_HOME=\n")); os.symlink("../" + name, f"{run_d}/graphical-session.target.wants/{name}")
+                ctl("daemon-reload"); check("the desktop's start would start it", name in ctl("show", "graphical-session.target", "-p", "Wants").stdout)
+                check("not running before", until(lambda: pc().get("age", 0) > 2500)); ctl("start", name); check("systemd starts it", until(alive) and ctl("is-active", name).stdout.strip() == "active", ctl("status", name).stdout)
+                ctl("stop", name); check("and ends it", ctl("is-active", name).stdout.strip() == "inactive", ctl("status", name).stdout)
+            finally:
+                ctl("stop", name); os.unlink(f"{run_d}/graphical-session.target.wants/{name}"); os.unlink(f"{run_d}/{name}"); ctl("daemon-reload")
+        ag = agent(XDG_CURRENT_DESKTOP="Hyprland"); state("on"); check("off takes the service away, too", call(adm, "/autostart", {"on": False})[0] == 200 and until(lambda: not os.path.lexists(U) and not os.path.lexists(W) and not there()), pc()); end()
 finally:
     end(); srv.terminate(); srv.wait()
     if bad: print("left for a look:", tmp)

@@ -1249,7 +1249,7 @@ connect. An agent has to connect once after it was updated or installed: then it
 |---|---|---|
 | Windows | `HKCU\Software\Microsoft\Windows\CurrentVersion\Run`, `ComputerInspectorAgent` | runs without a window; end it in the Task Manager |
 | macOS | `~/Library/LaunchAgents/com.computer-inspector.agent.plist` | macOS asks again for screen recording and accessibility, as it is then not the Terminal that starts it |
-| Linux | `~/.config/autostart/computer-inspector-agent.desktop` | GNOME, KDE, Xfce and others. Hyprland, Sway, i3 and the like start nothing from there unless systemd runs the session: the dashboard says so. Put the command after `Exec=` into their configuration, for Hyprland as `exec-once = ...` |
+| Linux | `~/.config/autostart/computer-inspector-agent.desktop` | GNOME, KDE, Xfce and others. Hyprland, Sway, i3 and the like start nothing from there, so the agent also enters `~/.config/systemd/user/computer-inspector-agent.service`, which systemd starts with the desktop. Hyprland works with that as it is; Sway and i3 only when their configuration starts `graphical-session.target`. Where that is missing the dashboard says so: put the command after `Exec=` into the configuration, for Hyprland as `exec-once = ...` |
 
 - **No administrator rights are needed**, and none are used: a student who knows where to look can remove the entry or turn it off
   in the Task Manager. Settings shows where it did not work, and why.
@@ -1262,7 +1262,8 @@ connect. An agent has to connect once after it was updated or installed: then it
 - Left out: the server's own computer, when its agent connects to `127.0.0.1`, agents that run as root, and those with
   `--no-autostart` or `--no-control`.
 
-The dashboard uses `POST /autostart` with `{"on": true}`. Test: `tests/autostart_test.py`.
+The dashboard uses `POST /autostart` with `{"on": true}`. Test: `tests/autostart_test.py`; on Linux,
+`--systemd` also has the real systemd of the account start it, under another name.
 
 ### Updates
 
