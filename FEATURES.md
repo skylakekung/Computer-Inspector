@@ -66,7 +66,7 @@ Roles: **T** teacher, **S** IT staff, **A** administrator. Systems: Windows, Lin
 | Feature | What it does | Where | Who | Systems |
 |---|---|---|---|---|
 | Blocked programs | lists of programs that are closed when they start | Access restrictions | T turns lists on and off, S A make them | all |
-| Blocked websites | a DNS filter in the server; other names go on to the real DNS servers | Access restrictions | T turns lists on and off, S A the filter | Windows sets itself up; others when their DNS server is set to the server |
+| Blocked websites | a DNS filter in the server; other names go on to the real DNS servers | Access restrictions | T turns lists on and off, S A the filter | Windows sets itself up; Linux and macOS with `setup/web-filter.sh` |
 | Page for blocked websites | a page that says the site is restricted, also for https with a certificate | Access restrictions | S A | Windows |
 | Maintenance mode | marks computers as under maintenance with a text; bulk actions leave them out | Computers | S A | - |
 

@@ -408,6 +408,8 @@ on the VM with the certificate installed by the guard; key replaced, removed, co
 - [ ] A whole class of real PCs, and how often pages in the background cause the message
 - [ ] A page that is already open when a list is turned on
 - [ ] The server's address changes, or it sleeps
+- [ ] `sudo bash setup/web-filter.sh` on a real Linux PC (also one with systemd-resolved) and a real Mac: install, restart the
+  computer, sleep and wake, another network, `--undo`. Tested so far in a network of its own on Arch, and with stand-ins on macOS
 - [ ] Windows 11, and a school domain with its own DNS rules
 - [ ] Student PCs with macOS or Linux (there is no setup script for them)
 
