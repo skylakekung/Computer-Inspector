@@ -248,7 +248,7 @@ std::string unit_item(const std::string&s) {
 std::string unit(const std::string&exe,const std::vector<std::string>&args,const std::string&cond) {
   // the colon: a $ stays a $. process: what the student opened through the agent goes on without it. 4: another agent runs
   std::string s="[Unit]\nDescription=Computer Inspector, classroom computer agent\nPartOf=graphical-session.target\nAfter=graphical-session.target\n"+cond+
-    "\n\n[Service]\nExecStart=:"+unit_item(exe);
+    "\n\n[Service]\nExecStart=:"+(exe.find_first_of("\"'\\")==std::string::npos?"":"/usr/bin/env ")+unit_item(exe);   // systemd takes no quotes in its path
   for (auto&a:args) s+=" "+unit_item(a);
   return s+"\nKillMode=process\nSuccessExitStatus=4\n\n[Install]\nWantedBy=graphical-session.target\n";
 }
