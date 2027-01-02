@@ -739,8 +739,8 @@ In the full-resolution view, **Draw** turns the mouse into a pen: four colours, 
 The student sees the lines at once and can go on working, as the mouse goes through them. They go away when
 the view ends or another monitor is chosen. Control and drawing take turns; lines stay while you control.
 
-In full screen the pens lie at the bottom of the picture, with **Draw** to begin there. While you control the computer they are hidden, as they
-would cover its taskbar.
+In full screen a round pen button lies in the bottom right corner of the picture; the colours open beside it. While you control the
+computer it is hidden, as it would cover the taskbar.
 
 | Student's computer | How the lines are shown |
 |---|---|

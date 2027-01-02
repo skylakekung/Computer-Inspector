@@ -629,7 +629,7 @@
     #rcv { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: contain; }
     /* the teacher's pen */
     #rink { position: absolute; inset: 0; width: 100%; height: 100%; pointer-events: none; }
-    #rdraw[aria-pressed="true"], #rpens .btn[aria-pressed="true"] { background: var(--accent); border-color: transparent; color: var(--panel); }
+    #rdraw[aria-pressed="true"] { background: var(--accent); border-color: transparent; color: var(--panel); }
     #rbox.ink { outline: 3px solid var(--accent); outline-offset: -1px; }
     #rbox.ink #rcv { cursor: crosshair; touch-action: none; }
     #rpens { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; }
@@ -637,7 +637,12 @@
     #rpens .pen { width: 44px; height: 44px; padding: 0; display: grid; place-items: center; border: 1px solid var(--muted); border-radius: 8px; background: var(--panel); cursor: pointer; }
     #rpens .pen span { width: 22px; height: 22px; border-radius: 50%; border: 1px solid rgb(0 0 0 / .45); }
     #rpens .pen[aria-pressed="true"] { border-color: var(--text); box-shadow: inset 0 0 0 2px var(--text); }
-    #rbox #rpens { position: absolute; left: 50%; bottom: 12px; transform: translateX(-50%); width: max-content; max-width: calc(100% - 16px); box-sizing: border-box; justify-content: center; padding: 8px; border-radius: 8px; background: var(--panel); }
+    /* full screen: a round button in the corner, and the pens beside it while drawing */
+    #rbox #rpens { position: absolute; right: 16px; bottom: 16px; max-width: calc(100% - 32px); box-sizing: border-box; justify-content: flex-end; }
+    #rbox #rpens:has(.pen) { right: 8px; bottom: 8px; max-width: calc(100% - 16px); padding: 8px; border-radius: 34px; background: var(--panel); }
+    #rpens .penfab { width: 52px; height: 52px; padding: 0; display: grid; place-items: center; border: 1px solid var(--muted); border-radius: 50%; background: var(--panel); color: var(--text); cursor: pointer; }
+    #rpens .penfab[aria-pressed="true"] { background: var(--accent); border-color: transparent; color: var(--panel); }
+    #rpens .penfab svg { width: 24px; height: 24px; fill: none; stroke: currentColor; stroke-width: 2; stroke-linecap: round; stroke-linejoin: round; }
     /* one button for each monitor of that computer */
     .scr { display: inline-flex; border: 1px solid var(--muted); border-radius: 8px; overflow: hidden; }
     .scr button { min-width: 44px; min-height: 44px; padding: 0 12px; border: 0; border-left: 1px solid var(--muted); background: var(--panel); color: var(--text); font: inherit; font-weight: 600; cursor: pointer; display: inline-flex; align-items: center; justify-content: center; gap: 6px; }
@@ -4459,8 +4464,9 @@
     bar.hidden = !on && !(s && s.lines.length) && !(full && !s.ctl);
     bar.setAttribute("aria-label", T.inkBar);
     const any = !!s && s.lines.length > 0;
-    setHTML(bar, (full ? `<button type="button" class="btn" data-key="ink:draw" data-ink="draw" aria-pressed="${on}">${esc(on ? T.inkOff : T.inkOn)}</button>` : "") + (full && !on && !any ? "" : INKS.map(([c, k]) => `<button type="button" class="pen" data-key="ink:${c}" data-ink="${c}" aria-pressed="${on && c === ink}" aria-label="${esc(T[k])}" title="${esc(T[k])}"><span style="background:#${c}"></span></button>`).join("") +
-      `<button type="button" class="btn" data-key="ink:undo" data-ink="undo"${any ? "" : " disabled"}>${esc(T.inkUndo)}</button><button type="button" class="btn" data-key="ink:clear" data-ink="clear"${any ? "" : " disabled"}>${esc(T.inkClear)}</button>`));
+    setHTML(bar, (full && !on && !any ? "" : INKS.map(([c, k]) => `<button type="button" class="pen" data-key="ink:${c}" data-ink="${c}" aria-pressed="${on && c === ink}" aria-label="${esc(T[k])}" title="${esc(T[k])}"><span style="background:#${c}"></span></button>`).join("") +
+      `<button type="button" class="btn" data-key="ink:undo" data-ink="undo"${any ? "" : " disabled"}>${esc(T.inkUndo)}</button><button type="button" class="btn" data-key="ink:clear" data-ink="clear"${any ? "" : " disabled"}>${esc(T.inkClear)}</button>`) +
+      (full ? `<button type="button" class="penfab" data-key="ink:draw" data-ink="draw" aria-pressed="${on}" aria-label="${esc(on ? T.inkOff : T.inkOn)}" title="${esc(on ? T.inkOff : T.inkOn)}">${ICON.pencil}</button>` : ""));
     if (had && !bar.contains(document.activeElement)) (bar.hidden ? $("rclose") : bar.querySelector(`[data-ink="${ink}"]`) || bar.querySelector("button")).focus();
     inkDraw();
   }
