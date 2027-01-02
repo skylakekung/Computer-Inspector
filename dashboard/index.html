@@ -1739,6 +1739,11 @@
       <p class="gbad" id="wsoff" hidden></p>
       <div id="wslist"></div>
       <p class="err" id="wserr" role="alert"></p>
+      <p class="cmdh"><b>Linux / macOS</b><button type="button" class="btn" data-copy="wscmd"></button></p>
+      <p class="small" id="wsuh"></p>
+      <code id="wscmd"></code>
+      <p class="cmdh"><span id="wsundoh"></span><button type="button" class="btn" data-copy="wsundo"></button></p>
+      <code id="wsundo">sudo bash setup/web-filter.sh --undo</code>
       <div class="acts">
         <button type="button" class="btn" id="wsall"></button>
         <button type="button" class="btn primary" id="wsclose"></button>
@@ -2007,7 +2012,7 @@
       caoff: { q: "ต้องการปิดหน้าแจ้งเตือนสำหรับเว็บไซต์ https หรือไม่", h: "ระบบจะลบกุญแจ และนำใบรับรองออกจากเครื่องนักเรียน เว็บไซต์ยังคงถูกจำกัดการเข้าถึงเช่นเดิม", go: "ปิดใช้งาน", list: ["เครื่องที่ปิดอยู่จะนำใบรับรองออกเมื่อเชื่อมต่อกับเซิร์ฟเวอร์อีกครั้ง", "กรุณาปิดและเปิดบางเบราว์เซอร์ใหม่บนเครื่องที่เปิดอยู่"] } },
     wsSet: "ไม่จำเป็นต้องใช้สิทธิผู้ดูแลระบบอีก หากต้องการตั้งค่าใหม่ กรุณาเปิด agent ด้วยสิทธิผู้ดูแลระบบ",
     wsBtn: "ตั้งค่าเครื่อง", wsQ: "การตั้งค่าเครื่องสำหรับตัวกรองเว็บไซต์", wsHint: "เครื่อง Windows จะได้รับการตั้งค่าโดยอัตโนมัติเมื่อ agent ทำงานด้วยสิทธิผู้ดูแลระบบ หากต้องการตั้งค่าใหม่ กรุณากดปุ่มด้านล่าง และเปิดเบราว์เซอร์บนเครื่องดังกล่าวใหม่เมื่อเสร็จสิ้น", wsOff: "กรุณาเปิดใช้งานตัวกรองเว็บไซต์ก่อนตั้งค่าเครื่อง", wsNone: "ยังไม่มีเครื่อง", wsAll: "ตั้งค่าใหม่ทุกเครื่อง",
-    wsSt: { ok: "ตั้งค่าเรียบร้อยแล้ว", run: "กำลังตั้งค่า", todo: "ยังไม่ได้ตั้งค่า", bad: "ตั้งค่าไม่สำเร็จ", no: "ไม่สามารถตั้งค่าได้", own: "เครื่องของเซิร์ฟเวอร์ ไม่ต้องตั้งค่า", old: "agent รุ่นเก่า กรุณาอัปเดต", off: "ออฟไลน์", "": "ระบบนี้ยังไม่รองรับการตั้งค่าอัตโนมัติ" }, wsGuard: "guard ทำงานอยู่", wsNoGuard: "ไม่มี guard (กรุณาวาง guard.exe ไว้ข้าง agent.exe)", wsDo: "ตั้งค่า", wsAgain: "ตั้งค่าใหม่", wsSum: (a, b) => `ตั้งค่าแล้ว ${a} จาก ${b} เครื่อง`, wsFail: "ไม่สามารถเริ่มการตั้งค่าได้ กรุณาลองใหม่",
+    wsSt: { ok: "ตั้งค่าเรียบร้อยแล้ว", run: "กำลังตั้งค่า", todo: "ยังไม่ได้ตั้งค่า", bad: "ตั้งค่าไม่สำเร็จ", no: "ไม่สามารถตั้งค่าได้", own: "เครื่องของเซิร์ฟเวอร์ ไม่ต้องตั้งค่า", used: "ใช้งานตัวกรองเว็บไซต์อยู่", hand: "ไม่พบการใช้งานตัวกรองในหนึ่งชั่วโมงที่ผ่านมา กรุณาใช้คำสั่งด้านล่างบนเครื่องนี้", old: "agent รุ่นเก่า กรุณาอัปเดต", off: "ออฟไลน์", "": "ระบบนี้ยังไม่รองรับการตั้งค่าอัตโนมัติ" }, wsUxHint: "กรุณาเรียกใช้คำสั่งนี้หนึ่งครั้งบนเครื่องดังกล่าว ในโฟลเดอร์ Computer-Inspector ด้วยสิทธิผู้ดูแลระบบ และเปิดเบราว์เซอร์ใหม่เมื่อเสร็จสิ้น คำสั่งนี้กรองผ่าน DNS เท่านั้น", wsUndo: "ยกเลิกการตั้งค่า", wsIp: "<ที่อยู่ของเซิร์ฟเวอร์>", wsGuard: "guard ทำงานอยู่", wsNoGuard: "ไม่มี guard (กรุณาวาง guard.exe ไว้ข้าง agent.exe)", wsDo: "ตั้งค่า", wsAgain: "ตั้งค่าใหม่", wsSum: (a, b) => `ตั้งค่าแล้ว ${a} จาก ${b} เครื่อง`, wsFail: "ไม่สามารถเริ่มการตั้งค่าได้ กรุณาลองใหม่",
     asTitle: "เริ่มทำงานของ agent โดยอัตโนมัติ", asHint: "agent เริ่มทำงานเองเมื่อนักเรียนลงชื่อเข้าใช้เครื่อง การตั้งค่านี้มีผลกับทุกเครื่อง",
     asSum: (n, all) => `ตั้งค่าแล้ว ${n} จาก ${all} เครื่องที่ออนไลน์`, asOld: l => `กรุณาอัปเดต agent ก่อน: ${l}`, asBad: (n, w) => `${n}: ${w}`,
     asWhys: [["no-control", "agent เปิดด้วย --no-control"], ["no-autostart", "agent เปิดด้วย --no-autostart"], ["root", "agent ทำงานในบัญชี root กรุณาเปิดในบัญชีของนักเรียน"], ["nobody", "ไม่มีผู้ลงชื่อเข้าใช้เครื่อง"], ["not admin", "agent ทำงานในบัญชีอื่นและไม่มีสิทธิผู้ดูแลระบบ"], ["switched off", "ถูกปิดไว้ในแท็บแอปเริ่มต้นของตัวจัดการงาน (Task Manager)"], ["no autostart", "ตัวจัดการหน้าต่างของเครื่องไม่เปิดโปรแกรมเอง กรุณาเพิ่มคำสั่งในไฟล์ตั้งค่า (ดู README)"], ["no home folder", "ไม่พบโฟลเดอร์ส่วนตัวของนักเรียน"]],
@@ -2073,7 +2078,7 @@
       caoff: { q: "Turn off the blocked page for https websites?", h: "The key is deleted and the certificate is removed from the student computers. The websites stay restricted.", go: "Turn off", list: ["Computers that are off remove the certificate when they connect to the server again.", "Some browsers need to be closed and reopened where they are open."] } },
     wsSet: "No administrator rights needed any more. To repeat the setup, start the agent as administrator.",
     wsBtn: "PC setup", wsQ: "PC setup for the website filter", wsHint: "Windows computers are set up automatically when their agent runs as administrator. To repeat the setup, use the buttons below, and restart the browsers on that computer afterwards.", wsOff: "Please turn on the website filter before setting up computers.", wsNone: "No computers yet", wsAll: "Set up all again",
-    wsSt: { ok: "Set up", run: "Setting up", todo: "Not set up yet", bad: "The setup failed", no: "Cannot be set up", own: "The server's own computer, no setup needed", old: "Older agent, please update it", off: "Offline", "": "No automatic setup for this system yet" }, wsGuard: "guard running", wsNoGuard: "no guard (please place guard.exe beside agent.exe)", wsDo: "Set up", wsAgain: "Set up again", wsSum: (a, b) => `${a} of ${b} computers set up`, wsFail: "The setup could not be started, please try again",
+    wsSt: { ok: "Set up", run: "Setting up", todo: "Not set up yet", bad: "The setup failed", no: "Cannot be set up", own: "The server's own computer, no setup needed", used: "Uses the website filter", hand: "Has not used the filter in the last hour, please run the command below on that computer", old: "Older agent, please update it", off: "Offline", "": "No automatic setup for this system yet" }, wsUxHint: "Please run this command once on that computer, in the Computer-Inspector folder, with administrator rights, and restart its browsers afterwards. It filters through DNS only.", wsUndo: "To undo the setup", wsIp: "<server address>", wsGuard: "guard running", wsNoGuard: "no guard (please place guard.exe beside agent.exe)", wsDo: "Set up", wsAgain: "Set up again", wsSum: (a, b) => `${a} of ${b} computers set up`, wsFail: "The setup could not be started, please try again",
     asTitle: "Start agents automatically", asHint: "The agent starts by itself when a student signs in to the computer. This applies to all computers",
     asSum: (n, all) => `Set up on ${n} of ${all} online ${all === 1 ? "computer" : "computers"}`, asOld: l => `Please update the agent first: ${l}`, asBad: (n, w) => `${n}: ${w}`,
     asWhys: [["no-control", "the agent was started with --no-control"], ["no-autostart", "the agent was started with --no-autostart"], ["root", "the agent runs as root, please start it in the student's account"], ["nobody", "nobody is signed in to the computer"], ["not admin", "the agent runs as another account without administrator rights"], ["switched off", "it is turned off in the Startup tab of the Task Manager"], ["no autostart", "the computer's window manager does not start programs, please add the command to its configuration (see README)"], ["no home folder", "the student's home folder was not found"]],
@@ -2879,16 +2884,22 @@
   }
   // windows computers and the filter: which are set up, and the setup once more
   const wsAt = new Map();                     // id -> when it was started here: it may be over before the next second
-  const wsOf = m => m.status === "offline" ? "off" : Date.now() - (wsAt.get(m.id) || 0) < 2500 ? "run" : m.ws || "";
+  // linux and macos: set up by hand with setup/web-filter.sh, so it only shows whether they have used the filter lately
+  const wsUx = m => m.os === "linux" || m.os === "macos";
+  const wsOwn = m => m.ws === "own" || m.as === "own";
+  const wsOf = m => m.status === "offline" ? "off" : Date.now() - (wsAt.get(m.id) || 0) < 2500 ? "run" : wsUx(m) ? wsOwn(m) ? "own" : m.web ? "used" : "hand" : m.ws || "";
   const wsWhy = m => (t().wsWhys.find(x => m.ws_why.startsWith(x[0])) || [0, m.ws_why])[1];
   function wsSum() {
-    const ms = lastDt.machines.filter(m => m.ws && m.ws !== "own" && m.status !== "offline");
-    return ms.length ? `<br>${esc(t().wsSum(ms.filter(m => m.ws === "ok").length, ms.length))}` : "";
+    const ms = lastDt.machines.filter(m => (m.ws || wsUx(m)) && !wsOwn(m) && m.status !== "offline");
+    return ms.length ? `<br>${esc(t().wsSum(ms.filter(m => m.ws === "ok" || (wsUx(m) && m.web)).length, ms.length))}` : "";
   }
   function wsShow() {
     if (!$("wsdlg").open || !lastDt) return;
     const T = t(), up = !!(lastDt.web && lastDt.web.running), can1 = m => up && ["ok", "todo", "bad"].includes(wsOf(m)) && !["not admin", "no-control", "no-web-setup"].includes(m.ws_why);
     $("wsq").textContent = T.wsQ; $("wsh").textContent = T.wsHint; $("wsall").textContent = T.wsAll; $("wsclose").textContent = T.close;
+    $("wsuh").textContent = T.wsUxHint; $("wsundoh").textContent = T.wsUndo;
+    const cmd = `sudo bash setup/web-filter.sh --server ${(lastDt.web && lastDt.web.ip) || T.wsIp}`;
+    if ($("wscmd").textContent !== cmd) $("wscmd").textContent = cmd;
     $("wsoff").textContent = up ? "" : T.wsOff; $("wsoff").hidden = up;
     $("wsall").disabled = !lastDt.machines.some(can1) || busy.has("ws");
     const act = document.activeElement, key = act && $("wslist").contains(act) ? act.dataset.key : "";
@@ -3855,7 +3866,7 @@
     },
     shnew: () => openShare(), shstop: () => shStop(), shagain: () => shAgain(), chflip: () => chatFlip(), fonew: () => openFocus(""), foflip: flipFocus, foedit: openFocus, ponew: () => openPoll(), hinew: () => openWork(), hiall: () => openWorks(""), hishow: id => openWorks(id), lenew: () => openLesson(), tpgo: id => openLesson(id), tpnew: () => openTpl(""), tpedit: openTpl, swnew: () => openSw(""), swedit: openSw, swin: (id, key) => openRun(key, "install", id), swout: (id, key) => openRun(key, "remove", id), swrm: (n, key) => openRun(key, "remove", "", n), swstop: swStop, swlog: openSl, maint: (id, key) => openMaint(key, [id]), gmaint: (id, key) => openMaint(key, membersOf(id).map(m => m.id)), gdev: (id, key) => openDev(key, id), dev: (id, key) => openDev(key, "", id), gshot: (id, key) => openShots(key, id), shot: (id, key) => openShots(key, "", id), gmark: (id, key) => openMarks(key, id), mark: (x, key) => { const [k, pc] = cut(x); openMarks(key, "", pc); runMark(k); }, lereps: () => openReports(), lepause: pauseLesson, leend: endLesson, poshow: () => openPolls(), poend: () => endPoll(pollNow().last.id),
     bnew: () => openBlock(""), bflip: flipBlock, bedit: openBlock, wflip: flipWeb, asflip: flipStart, wedit: openWeb, caon: () => openCa("caon"), canew: () => openCa("canew"), caoff: () => openCa("caoff"),
-    wset: () => { $("wserr").textContent = ""; $("wslist")._html = null; $("wsdlg").showModal(); wsShow(); $("wsclose").focus(); },
+    wset: () => { $("wserr").textContent = ""; $("wslist")._html = null; for (const b of document.querySelectorAll("#wsdlg [data-copy]")) b.textContent = t().copy; $("wsdlg").showModal(); wsShow(); $("wsclose").focus(); },
     snew: () => openSched("snew", "all:"), sdrop: id => dropSched(id), sedit: (id, key) => openSched(key, "", id),
     "alert-map": () => { setView("map"); go("pcs", true); }, back: restoreMachine, goneask: openGone, unban: liftBan,
     theme: v => { theme = v; store.set("ci-theme", v); render(); }, lang: v => { lang = v; store.set("ci-lang", v); render(); },
@@ -6371,7 +6382,7 @@
   $("nclose").addEventListener("click", () => $("ndlg").close());
   $("nhost").addEventListener("input", addCmds);
   $("nid").addEventListener("input", addCmds);
-  $("ndlg").addEventListener("click", async e => {
+  for (const d of ["ndlg", "wsdlg"]) $(d).addEventListener("click", async e => {
     const b = e.target.closest("[data-copy]");
     if (!b) return;
     const c = $(b.dataset.copy);
