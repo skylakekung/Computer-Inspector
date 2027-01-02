@@ -73,17 +73,17 @@ set(CMAKE_CXX_STANDARD 17)
 set(CMAKE_CXX_STANDARD_REQUIRED ON)
 set(CMAKE_EXPORT_COMPILE_COMMANDS ON)
 if(WIN32)
-  set(AGENT_PLATFORM  agent/windows.cpp agent/webset_win.cpp)
+  set(AGENT_PLATFORM  agent/windows.cpp agent/webset_win.cpp agent/others_win.cpp)
   file(READ setup/web-filter.ps1 WEB_FILTER_PS1)
   configure_file(cmake/web_filter_ps1.hpp.in ${CMAKE_BINARY_DIR}/gen/web_filter_ps1.hpp @ONLY)
   set_property(DIRECTORY APPEND PROPERTY CMAKE_CONFIGURE_DEPENDS setup/web-filter.ps1)
   set(SERVER_PLATFORM server/netinfo_win32.cpp)
 elseif(APPLE)
   # macOS has no /proc; the server's netinfo (getifaddrs) works on both
-  set(AGENT_PLATFORM  agent/macos.cpp)
+  set(AGENT_PLATFORM  agent/macos.cpp agent/others_posix.cpp)
   set(SERVER_PLATFORM server/netinfo_linux.cpp)
 else()
-  set(AGENT_PLATFORM  agent/linux.cpp)
+  set(AGENT_PLATFORM  agent/linux.cpp agent/others_posix.cpp)
   set(SERVER_PLATFORM server/netinfo_linux.cpp)
 endif()
 # screen capture for the agent (live viewing): gdi on windows, screencapturekit on macos, x11
@@ -225,6 +225,7 @@ add_executable(agent
   agent/pin.cpp
   agent/keystore.cpp
   agent/autostart.cpp
+  agent/others.cpp
   agent/receive.cpp
   agent/netid.cpp
   agent/look.cpp

@@ -1254,8 +1254,9 @@ connect. An agent has to connect once after it was updated or installed: then it
 - **No administrator rights are needed**, and none are used: a student who knows where to look can remove the entry or turn it off
   in the Task Manager. Settings shows where it did not work, and why.
 - **It begins at sign-in**, not when the computer is switched on: before that there is no screen to see or lock.
-- **Only one agent runs** for each `agent.key`. Another one that is started says so and ends (exit code 4). To change its options, end
-  the first one and start it again with the new ones.
+- **Only one agent runs** for each `agent.key`. Another one that is started says so and ends (exit code 4). To change its options, start
+  it with the new ones and `--force`: that ends the other agents of the same account first, whatever their key file, server or folder.
+  They are asked to end, and made to after 5 seconds. Agents of other accounts go on. When the pin or the key is missing, nothing is ended.
 - **When an administrator's account started the agent** in a student's session, it is entered for the student, who also gets the
   right to use `agent.key`: otherwise the agent could not sign in the next time.
 - Left out: the server's own computer, when its agent connects to `127.0.0.1`, agents that run as root, and those with
